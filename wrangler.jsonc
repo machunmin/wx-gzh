@@ -2,8 +2,17 @@
   "name": "wx-gzh",
   "main": "src/index.js",
   "compatibility_date": "2026-12-20",
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
-  }
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "RATE_LIMIT_KV",
+      "id": "286ba99d7f4946bbacb66c38f11a5913",
+      "preview_id": "286ba99d7f4946bbacb66c38f11a5913"
+    }
+  ]
 }
