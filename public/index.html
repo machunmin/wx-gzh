@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>公众号 & 小绿书 AI 爆款工作台</title>
+  <title>自媒体全能 AI 爆款矩阵工作台</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
   <div class="max-w-6xl mx-auto px-4 py-5">
     <!-- 顶部栏 -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-4 border-b border-slate-200">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
       <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>
-          公众号 & 贴图（小绿书）爆款工作台
+        <h1 id="mainTitle" class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <span id="brandDot" class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>
+          <span>自媒体全能 AI 爆款矩阵工作台</span>
         </h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          内嵌 3 套防 AI 味写作指令 · 标题正文自动分离 · 一键带格式粘贴进公众号
+        <p id="mainSubtitle" class="text-xs sm:text-sm text-slate-500 mt-1">
+          公众号 · 小红书 · 短视频口播 · 闲鱼卖货 · 文字配图卡片，一站搞定
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -30,7 +30,26 @@
       </div>
     </header>
 
-    <!-- 公众号引流横幅（当在 Cloudflare 配置了 PROMO_WECHAT_NAME 时自动显示） -->
+    <!-- 平台矩阵导航条（支持点击切换，也支持绑定不同子域名自动直达） -->
+    <nav class="flex flex-wrap gap-2 mb-4">
+      <button type="button" data-platform="wechat" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
+        💚 公众号 & 贴图
+      </button>
+      <button type="button" data-platform="xhs" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
+        ❤️ 小红书爆款笔记
+      </button>
+      <button type="button" data-platform="video" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
+        🎬 短视频口播脚本
+      </button>
+      <button type="button" data-platform="xianyu" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
+        💛 闲鱼 / 卖货文案
+      </button>
+      <button type="button" data-platform="card" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
+        🖼️ 卡片配图工坊 (免费制图)
+      </button>
+    </nav>
+
+    <!-- 公众号引流横幅 -->
     <div id="promoBanner" class="hidden mb-5 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="text-xs sm:text-sm text-emerald-900">
         <span class="font-semibold">📣 站长推荐：</span>
@@ -42,18 +61,17 @@
       </button>
     </div>
 
-    <!-- 主体双栏 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- ==================== 视图一：AI 文本生成工作台 ==================== -->
+    <div id="writerWorkspace" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- 左栏：输入控制区 -->
       <div class="lg:col-span-5 space-y-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-        <!-- 密码框（仅设置了 ACCESS_PASSWORD 时显示） -->
         <div id="passwordBox" class="hidden bg-amber-50 border border-amber-200 p-3 rounded-xl">
           <label class="block text-xs font-semibold text-amber-800 mb-1">🔒 访问密码</label>
           <input id="accessPassword" type="password" placeholder="输入访问密码"
             class="w-full px-3 py-2 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
 
-        <!-- 1. 选择赛道 -->
+        <!-- 1. 赛道 -->
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">1. 选择你的垂直赛道</label>
           <select id="track" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -65,26 +83,16 @@
           </select>
         </div>
 
-        <!-- 2. 选择 3 套万能指令模式 -->
+        <!-- 2. 模式按钮（随平台动态切换） -->
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">2. 选择写作指令模板</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-mode="article" class="mode-btn py-2 px-1.5 text-xs font-medium rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-700">
-              📄 模板1：长文
-            </button>
-            <button type="button" data-mode="xiaolvshu" class="mode-btn py-2 px-1.5 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
-              🖼️ 模板2：贴图
-            </button>
-            <button type="button" data-mode="polish" class="mode-btn py-2 px-1.5 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
-              🎯 模板3：打磨
-            </button>
-          </div>
+          <div id="modeBtnGroup" class="grid grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- 模式 1 & 2 输入区 -->
+        <!-- 标准主题+经历输入区 -->
         <div id="standardInputs" class="space-y-4">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5">3. 今天写什么主题？</label>
+            <label id="topicLabel" class="block text-sm font-semibold text-slate-700 mb-1.5">3. 今天写什么主题？</label>
             <input id="topic" type="text" placeholder=""
               class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             <div class="mt-2 flex flex-wrap items-center gap-1.5">
@@ -104,17 +112,15 @@
           </div>
         </div>
 
-        <!-- 模式 3 输入区 -->
+        <!-- 打磨正文输入区 -->
         <div id="polishInputs" class="hidden space-y-2">
-          <label class="block text-sm font-semibold text-slate-700">
-            3. 粘贴你刚写完/修改完的公众号正文
-          </label>
+          <label class="block text-sm font-semibold text-slate-700">3. 粘贴你刚写完/修改完的正文</label>
           <textarea id="draftInput" rows="7"
-            placeholder="把文章正文粘贴在这里（或者用模板1生成后，点击右侧【送去模板3打磨】自动带入）。AI 会一次性帮你拟 10 个 22 字内爆款标题 + 优化前两段黄金开头。"
+            placeholder="把文章正文粘贴在这里（或者先生成初稿后，点右侧【送去打磨标题】自动带入）。"
             class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
         </div>
 
-        <!-- 5. 引擎选择 -->
+        <!-- 引擎路由 -->
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-1.5">大模型引擎路由</label>
           <select id="provider" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -126,47 +132,39 @@
           </select>
         </div>
 
-        <!-- 可折叠：查看 / 微调当前 3 套万能指令 -->
+        <!-- 查看/微调指令 -->
         <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-          <summary class="cursor-pointer font-medium text-slate-600 select-none">📝 查看 / 微调当前使用的 AI 提示词指令（完整原版）</summary>
+          <summary class="cursor-pointer font-medium text-slate-600 select-none">📝 查看 / 微调当前平台 AI 提示词指令</summary>
           <div class="mt-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label class="flex items-center gap-2 text-slate-700 font-medium">
                 <input id="useCustomPrompt" type="checkbox" class="rounded text-emerald-600" />
                 <span>启用下方微调指令</span>
               </label>
-              <button id="resetPromptBtn" type="button" class="text-[11px] text-emerald-700 hover:underline">
-                ↺ 恢复原版指令
-              </button>
+              <button id="resetPromptBtn" type="button" class="text-[11px] text-emerald-700 hover:underline">↺ 恢复原版</button>
             </div>
-            <textarea id="promptPreview" rows="9" class="w-full p-2 text-[11px] leading-relaxed bg-white border border-slate-300 rounded-lg font-mono text-slate-600"></textarea>
-            <p class="text-[11px] text-slate-400">提示：保留 {{主题}}、{{细节}}、{{正文}} 占位符；微调修改会自动保存在本地浏览器。</p>
+            <textarea id="promptPreview" rows="8" class="w-full p-2 text-[11px] leading-relaxed bg-white border border-slate-300 rounded-lg font-mono text-slate-600"></textarea>
           </div>
         </details>
 
-        <!-- 可折叠：自带 Key (BYOK) -->
+        <!-- 自带 Key -->
         <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
           <summary class="cursor-pointer font-medium text-slate-600 select-none">⚙️ 高级：自带 API Key（无限次使用，仅存本地）</summary>
           <div class="mt-3 space-y-2">
             <div class="flex flex-wrap gap-1.5 pb-1">
-              <button type="button" data-preset="zhipu" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">填入智谱格式</button>
-              <button type="button" data-preset="deepseek" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">填入DeepSeek格式</button>
-              <button type="button" data-preset="groq" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">填入Groq格式</button>
+              <button type="button" data-preset="zhipu" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">智谱格式</button>
+              <button type="button" data-preset="deepseek" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">DeepSeek格式</button>
+              <button type="button" data-preset="groq" class="byok-preset px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-emerald-50 text-[11px]">Groq格式</button>
               <button type="button" id="clearByokBtn" class="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">清空</button>
             </div>
-            <input id="byokUrl" type="text" placeholder="Base URL（如 https://open.bigmodel.cn/api/paas/v4）"
-              class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
-            <input id="byokKey" type="password" placeholder="你的 API Key"
-              class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
-            <input id="byokModel" type="text" placeholder="模型 ID（如 glm-4.7-flash）"
-              class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
+            <input id="byokUrl" type="text" placeholder="Base URL（如 https://open.bigmodel.cn/api/paas/v4）" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
+            <input id="byokKey" type="password" placeholder="你的 API Key" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
+            <input id="byokModel" type="text" placeholder="模型 ID（如 glm-4.7-flash）" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg" />
           </div>
         </details>
 
-        <!-- Turnstile 人机验证容器（后台配置后自动出现） -->
         <div id="turnstileBox" class="hidden flex justify-center py-1"></div>
 
-        <!-- 生成按钮 -->
         <button id="generateBtn" type="button"
           class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <span>✨ 一键执行当前指令</span>
@@ -176,13 +174,12 @@
 
       <!-- 右栏：结果交付区 -->
       <div id="resultCard" class="lg:col-span-7 flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <!-- 工具条 -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-slate-600">色系：</span>
             <button type="button" data-color="#07c160" class="color-dot w-4 h-4 rounded-full bg-[#07c160] ring-2 ring-offset-1 ring-slate-400" title="微信绿"></button>
             <button type="button" data-color="#1677ff" class="color-dot w-4 h-4 rounded-full bg-[#1677ff]" title="商务蓝"></button>
-            <button type="button" data-color="#e67e22" class="color-dot w-4 h-4 rounded-full bg-[#e67e22]" title="暖阳橙"></button>
+            <button type="button" data-color="#ff2442" class="color-dot w-4 h-4 rounded-full bg-[#ff2442]" title="小红书红"></button>
             <span id="wordCountBadge" class="hidden text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-medium"></span>
             <span id="metaBadge" class="text-[11px] text-slate-400"></span>
           </div>
@@ -192,12 +189,15 @@
               class="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg hover:bg-slate-100 transition">
               ✏️ 修改正文
             </button>
+            <button id="toCardBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium bg-indigo-50 border border-indigo-300 text-indigo-700 rounded-lg hover:bg-indigo-100 transition">
+              🖼️ 转为配图卡片
+            </button>
             <button id="polishTransferBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium bg-amber-50 border border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 transition">
-              🎯 送去模板3打磨
+              🎯 送去打磨标题
             </button>
             <button id="copyRichBtn" type="button" disabled
               class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 disabled:bg-slate-300 text-white rounded-lg hover:bg-emerald-700 transition">
-              📋 一键复制正文到公众号
+              📋 一键带格式复制正文
             </button>
             <button id="copyPlainBtn" type="button" disabled
               class="px-2 py-1.5 text-xs font-medium bg-white border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg hover:bg-slate-100 transition">
@@ -206,7 +206,6 @@
           </div>
         </div>
 
-        <!-- 独立文章标题栏（模板1/2生成时自动剥离标题到这里，粘进公众号不用再删第一行） -->
         <div id="titleBar" class="hidden px-5 py-3 bg-emerald-50/60 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center gap-2">
           <div class="flex-1 flex items-center gap-2 min-w-0">
             <span class="text-xs font-bold text-emerald-800 shrink-0">📌 标题</span>
@@ -220,22 +219,82 @@
           </button>
         </div>
 
-        <!-- 敏感词体检提醒条 -->
         <div id="auditBar" class="hidden px-5 py-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-700"></div>
 
-        <!-- 排版预览区 -->
         <div id="previewBox" class="flex-1 p-5 sm:p-6 overflow-y-auto min-h-[460px] max-h-[700px] bg-white">
           <div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm text-center py-16 space-y-2">
-            <p class="text-base">👈 推荐工作流：先用【模板1/2】生成初稿</p>
-            <p class="text-xs">生成后可直接点【✏️ 修改正文】微调几句人话，再点【送去模板3打磨】拿 10 个爆款标题！</p>
+            <p class="text-base">👈 选择上方平台与赛道，填好主题即可一键生成</p>
+            <p class="text-xs">生成后还可直接点【🖼️ 转为配图卡片】，0 成本导出高清封面或贴图！</p>
           </div>
         </div>
 
-        <!-- 直接编辑区（点击“修改正文”时显示） -->
         <div id="editBox" class="hidden flex-1 p-4 bg-slate-50 flex flex-col">
-          <p class="text-xs text-slate-500 mb-2">💡 在下方直接增删文字或修改价格/细节（支持 **加粗** 和 ## 小标题），改完点击右上角【👁️ 返回预览】即可带格式复制。</p>
+          <p class="text-xs text-slate-500 mb-2">💡 在下方直接修改文字（支持 **加粗** 和 ## 小标题），改完点击【👁️ 返回预览】即可带格式复制。</p>
           <textarea id="editBodyTextarea" class="flex-1 w-full min-h-[440px] p-4 text-sm leading-relaxed bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-sans"></textarea>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== 视图二：纯前端 Canvas 文字配图卡片工坊 ==================== -->
+    <div id="cardStudio" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 space-y-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">🖼️ 爆款文字配图卡片工坊（免费 · 零消耗）</h2>
+          <p class="text-xs text-slate-500 mt-1">专为公众号贴图（小绿书）、小红书首图及公众号封面打造</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">1. 图片比例尺寸</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ratio="3:4" class="ratio-btn py-2 px-2 text-xs font-medium rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-700">📱 3:4 贴图/小红书</button>
+            <button type="button" data-ratio="2.35:1" class="ratio-btn py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600">📰 2.35:1 公众号首图</button>
+            <button type="button" data-ratio="1:1" class="ratio-btn py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600">⬜ 1:1 通用方图</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">2. 卡片高颜值皮肤</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-skin="paper" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-emerald-500 bg-emerald-50 font-medium">杂志白</button>
+            <button type="button" data-skin="mint" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-slate-200 bg-emerald-50/40">清透薄荷</button>
+            <button type="button" data-skin="kraft" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-slate-200 bg-amber-50">温柔手账</button>
+            <button type="button" data-skin="sunset" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-slate-200 bg-orange-50">晚霞暖橙</button>
+            <button type="button" data-skin="tech" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-slate-200 bg-blue-50">效率蓝调</button>
+            <button type="button" data-skin="dark" class="skin-btn py-1.5 px-2 text-xs rounded-lg border border-slate-200 bg-slate-800 text-white">黑金高阶</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">3. 顶部角标</label>
+          <input id="cardTag" type="text" value="实用避坑清单" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">4. 醒目主标题</label>
+          <textarea id="cardTitle" rows="2" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl">花30块治好了乱糟糟的灶台，这3个小物件真香</textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">5. 核心要点（3～5行最佳，封面首图可留空）</label>
+          <textarea id="cardBody" rows="5" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl">✅ 9.9元免打孔壁挂架：省出一半台面空间
+✅ 15元硅胶沥水垫：油污一冲即净不发霉
+⚠️ 避坑提醒：贴墙前瓷砖一定要先擦干水渍！</textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">6. 底部署名/公众号引流水印</label>
+          <input id="cardFooter" type="text" value="关注公众号获取更多干货" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
+        </div>
+
+        <button id="downloadCardBtn" type="button"
+          class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm transition">
+          ⬇️ 一键下载高清 PNG 配图
+        </button>
+      </div>
+
+      <div class="lg:col-span-7 bg-slate-200/70 p-6 rounded-2xl border border-slate-300 flex flex-col items-center justify-center min-h-[500px]">
+        <p class="text-xs text-slate-500 mb-3">实时高清画布预览（导出自动放大 2 倍不模糊）</p>
+        <canvas id="cardCanvas" class="max-w-full max-h-[600px] rounded-xl shadow-lg bg-white"></canvas>
       </div>
     </div>
   </div>
@@ -244,7 +303,7 @@
   <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[80vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h3 class="font-bold text-slate-800 text-sm">🕒 最近生成的历史记录（仅存在本地浏览器）</h3>
+        <h3 class="font-bold text-slate-800 text-sm">🕒 最近生成的历史记录（仅存本地浏览器）</h3>
         <div class="flex items-center gap-3">
           <button id="clearHistoryBtn" type="button" class="text-xs text-rose-600 hover:underline">清空全部</button>
           <button id="closeHistoryBtn" type="button" class="text-slate-500 hover:text-slate-800 text-lg leading-none">&times;</button>
@@ -255,6 +314,7 @@
   </div>
 
   <script>
+    let currentPlatform = "wechat";
     let currentMode = "article";
     let currentColor = "#07c160";
     let currentTitle = "";
@@ -266,6 +326,8 @@
     let turnstileWidgetId = null;
     let turnstileToken = "";
     let turnstileEnabled = false;
+    let cardRatio = "3:4";
+    let cardSkin = "paper";
 
     const PROVIDER_LABELS = {
       deepseek: "DeepSeek",
@@ -274,135 +336,186 @@
       groq: "Groq (极速LPU)",
     };
 
+    const PLATFORM_CONFIG = {
+      wechat: {
+        title: "公众号 & 贴图（小绿书）爆款工作台",
+        subtitle: "内嵌 3 套防 AI 味指令 · 标题正文自动分离 · 一键带格式粘贴进公众号",
+        dotClass: "bg-emerald-500",
+        topicLabel: "3. 今天写什么主题？",
+        modes: [
+          { id: "article", label: "📄 模板1：长文" },
+          { id: "xiaolvshu", label: "🖼️ 模板2：贴图" },
+          { id: "polish", label: "🎯 模板3：打磨" },
+        ],
+        polishTarget: "polish",
+      },
+      xhs: {
+        title: "小红书爆款图文 AI 工作台",
+        subtitle: "自带网感 Emoji 分段 · 封面大字建议 · 精准搜索标签生成",
+        dotClass: "bg-rose-500",
+        topicLabel: "3. 今天写什么笔记主题？",
+        modes: [
+          { id: "xhs_note", label: "📝 爆款图文笔记" },
+          { id: "xhs_polish", label: "🔥 10标题+封面大字" },
+        ],
+        polishTarget: "xhs_polish",
+      },
+      video: {
+        title: "短视频 / 带货口播脚本工作台",
+        subtitle: "前 3 秒黄金完播钩子 · 分镜头口播词 · 自然转化不生硬",
+        dotClass: "bg-slate-900",
+        topicLabel: "3. 这条视频拍什么主题/产品？",
+        modes: [
+          { id: "video_script", label: "🎬 45秒带货/干货脚本" },
+          { id: "video_hooks", label: "⚡ 10个前3秒钩子" },
+        ],
+        polishTarget: null,
+      },
+      xianyu: {
+        title: "闲鱼 / 拼多多高转化卖货文案",
+        subtitle: "高搜索权重标题 · 真诚卖家视角种草 · 提前避坑防扯皮",
+        dotClass: "bg-amber-400",
+        topicLabel: "3. 你要卖什么商品/闲置？",
+        modes: [
+          { id: "xy_listing", label: "🏷️ 高曝光商品文案" },
+          { id: "xy_reply", label: "💬 防砍价/催单话术" },
+        ],
+        polishTarget: null,
+      },
+      card: {
+        title: "爆款文字配图卡片工坊",
+        subtitle: "纯浏览器本地生成高清配图 · 0 成本一键导出 PNG",
+        dotClass: "bg-indigo-500",
+      },
+    };
+
     const TRACK_EXAMPLES = {
       home: {
         expHint: "(填写价格、材质、对比、踩坑点)",
-        topicPlaceholder: "例：花30块治好了乱糟糟的灶台 / 实测3款洗碗布",
-        articleExpPlaceholder: "用大白话写2-3句。例：我以前厨房台面全是油瓶很乱，后来买了壁挂调料架和沥水垫，总共花了35块，现在好擦多了，但注意墙面贴之前要擦干水不然会掉。",
-        xiaolvshuExpPlaceholder: "例：图1是3块擦碗布放在一起对比，图2是洗完油锅的样子，图3是用了一个月后的真实对比图。",
-        sampleTopics: [
-          "花30块治好了乱糟糟的灶台，这3个厨房小物件真香",
-          "实测对比：9.9元和59元的衣架到底差在哪？",
-          "别再交智商税！我买过最鸡肋的4件网红家居"
-        ],
+        topicPlaceholder: "例：花30块治好了乱糟糟的灶台 / 9.9元免打孔壁挂架",
+        articleExpPlaceholder: "用大白话写2-3句。例：以前厨房台面全是油瓶很乱，后来买了壁挂调料架和沥水垫共35块，好擦多了，但贴之前瓷砖必须擦干水不然会掉。",
+        xiaolvshuExpPlaceholder: "例：图1是3块擦碗布对比，图2是洗完油锅的样子，图3是用了一个月后的真实对比图。",
+        sampleTopics: ["花30块治好了乱糟糟的灶台，这3个厨房小物件真香", "实测对比：9.9元和59元的衣架到底差在哪？", "别再交智商税！我买过最鸡肋的4件网红家居"],
         sampleExpsArticle: [
-          { label: "厨房调料架实测", text: "以前灶台边油瓶酱油瓶粘一手油，后来花35块买了免打孔壁挂架和硅胶沥水垫，台面好擦多了。唯一踩坑是贴之前瓷砖一定要吹干水渍，不然半夜会掉。" },
-          { label: "衣架承重对比", text: "家里晾厚大衣总把塑料衣架压弯，特意买了9.9十个的普通款和59块十个的加粗浸塑款对比。浸塑的确实不鼓包，但缺点是挂太密会有点沉，阳台细晾衣杆要注意承重。" }
+          { label: "厨房调料架实测", text: "以前灶台边油瓶粘一手油，后来花35块买了免打孔壁挂架和硅胶沥水垫，台面好擦多了。唯一踩坑是贴之前瓷砖一定要吹干水渍，不然半夜会掉。" },
+          { label: "衣架承重对比", text: "以前大衣总把塑料衣架压弯，特意买了9.9十个和59块十个的浸塑衣架对比。浸塑的确实不鼓包，缺点是挂太密有点沉，细晾衣杆要注意承重。" }
         ],
         sampleExpsXiaolvshu: [
-          { label: "3张对比图示例", text: "图1：9.9元和59元衣架挂同一件湿大衣的对比；图2：用了一个月后衣架弯折细节特写；图3：衣柜挂起来后的整齐对比图。" },
-          { label: "厨房好物实拍", text: "图1：改造前乱糟糟的灶台；图2：刚装好的壁挂架和沥水垫细节；图3：用完顺手一擦就能清理干净的实拍。" }
+          { label: "3张对比图示例", text: "图1：9.9元和59元衣架挂同一件湿大衣对比；图2：用了一个月后的细节特写；图3：衣柜挂整齐后的对比。" }
         ]
       },
       health: {
         expHint: "(填写谁吃、食材成本、火候、忌口提醒)",
         topicPlaceholder: "例：换季总觉得口干没精神？这3道家常润燥汤做法简单",
-        articleExpPlaceholder: "用大白话写2-3句。例：一到换季家人总觉得嗓子干、晚上睡不踏实，我每周煮两次银耳雪梨莲子汤，成本不到8块钱。注意银耳要先冷水泡发2小时才出胶，控糖的人别放冰糖。",
-        xiaolvshuExpPlaceholder: "例：图1是准备好的银耳、雪梨、百合食材图，图2是小火慢炖出胶的过程，图3是盛出来的成品图。",
-        sampleTopics: [
-          "换季总觉得口干没精神？这3道家常润燥汤，简单又好喝",
-          "早上胃胀没胃口？坚持吃这4种温热早餐，脾胃越来越舒服",
-          "久坐腰酸肩颈僵？每天花5分钟做这3个居家拉伸"
-        ],
+        articleExpPlaceholder: "用大白话写2-3句。例：换季家人总觉得嗓子干，我每周煮两次银耳雪梨汤，成本不到8块。注意银耳要冷水泡发2小时才出胶，控糖的人别放冰糖。",
+        xiaolvshuExpPlaceholder: "例：图1是银耳雪梨食材合照，图2是小火慢炖出胶过程，图3是成品图。",
+        sampleTopics: ["换季总觉得口干没精神？这3道家常润燥汤，简单又好喝", "早上胃胀没胃口？坚持吃这4种温热早餐，脾胃越来越舒服", "久坐腰酸肩颈僵？每天花5分钟做这3个居家拉伸"],
         sampleExpsArticle: [
-          { label: "家常润燥汤细节", text: "换季家里老人总说嗓子干、睡不踏实，我每周煮两次银耳雪梨汤，一锅成本不到8块钱。关键细节是银耳一定要撕成小碎朵、冷水泡够2小时再小火慢炖才出胶，家里控糖的长辈记得别放冰糖。" },
-          { label: "温热早餐搭配", text: "以前家里人早上总图省事吃冷牛奶配面包，反而胃不舒服。最近改成了山药小米粥配蒸南瓜，十几分钟就能做好。注意小米不要淘洗太多次，不然香味和营养流失很多。" }
+          { label: "家常润燥汤细节", text: "换季家里长辈总说嗓子干，我每周煮两次银耳雪梨汤，成本不到8块钱。关键是银耳要撕碎冷水泡2小时再小火慢炖才出胶，控糖别放冰糖。" }
         ],
         sampleExpsXiaolvshu: [
-          { label: "煲汤步骤图示例", text: "图1：洗净撕碎的银耳、雪梨、莲子食材合照；图2：小火炖40分钟出胶的浓稠特写；图3：盛出来一碗不加糖的清甜成品。" },
-          { label: "居家拉伸动作图", text: "图1：靠墙站立开肩动作示范；图2：坐着就能做的颈部放松角度标注；图3：睡前垫枕头伸展腰背的姿势。" }
+          { label: "煲汤步骤图示例", text: "图1：洗净撕碎的银耳雪梨食材合照；图2：小火炖40分钟出胶特写；图3：一碗不加糖的清甜成品。" }
         ]
       },
       work: {
         expHint: "(填写以前多麻烦、用了什么技巧/话术、踩坑点)",
         topicPlaceholder: "例：每次做表格都要加班？学会这3个Excel技巧5分钟干完",
-        articleExpPlaceholder: "用大白话写2-3句。例：以前月底核对几百行报销单总对错行，用眼看到酸。后来用 Ctrl+E 快速填充和条件格式找重复，5分钟搞定。注意用 Ctrl+E 前第一行必须手动打对示范。",
-        xiaolvshuExpPlaceholder: "例：图1是以前杂乱的表格截图，图2是按快捷键的操作标注图，图3是一键整理好的成品对比图。",
-        sampleTopics: [
-          "每次做表格都要加班？学会这3个Excel快捷键，5分钟干完",
-          "同事总把杂活推给你怎么办？这4句话术体面拒绝不撕破脸",
-          "完全免费！普通人用这3个国产AI工具写周报，效率翻倍"
-        ],
+        articleExpPlaceholder: "用大白话写2-3句。例：以前月底核对几百行报销单总对错行，后来用 Ctrl+E 快速填充和条件格式找重复，5分钟搞定。注意第一行必须先手动填对示范。",
+        xiaolvshuExpPlaceholder: "例：图1是杂乱表格截图，图2是快捷键标注图，图3是一键整理好的成品图。",
+        sampleTopics: ["每次做表格都要加班？学会这3个Excel快捷键，5分钟干完", "同事总把杂活推给你怎么办？这4句话术体面拒绝不撕破脸", "完全免费！普通人用这3个国产AI工具写周报，效率翻倍"],
         sampleExpsArticle: [
-          { label: "表格提效踩坑点", text: "以前月底核对几百行报销单，一列列手动拆分姓名和手机号眼都要看瞎了。后来学会了 Ctrl+E 智能填充和条件格式标重复值，5分钟就下班。踩坑提醒：用 Ctrl+E 前，第一行一定要手动填对格式，且中间别留空行。" },
-          { label: "拒绝同事话术经历", text: "以前刚入职不好意思拒绝人，结果帮同事改PPT改到晚上九点，自己活还没干完。后来学会了先说“我现在手头有老板催的急件，如果下午5点后能等我可以看看”，对方一般就自己找别人了，既不得罪人也守住了边界。" }
+          { label: "表格提效踩坑点", text: "以前核对几百行报销单眼都要看瞎了，后来用 Ctrl+E 智能填充和条件格式标重复值，5分钟下班。踩坑提醒：第一行必须先手动填对格式，且别留空行。" }
         ],
         sampleExpsXiaolvshu: [
-          { label: "Excel前后对比图", text: "图1：姓名电话混在一起的杂乱原始表格；图2：箭头标出快捷键位置的操作图；图3：一秒自动分列整理好的干净表格。" },
-          { label: "沟通话术卡片图", text: "图1：硬邦邦直接拒绝的错误示范；图2：3句高情商“先共情+亮底线”万能公式；图3：不同职场场景直接套用的回复截图。" }
+          { label: "Excel对比图", text: "图1：姓名电话混在一起的杂乱表格；图2：标出快捷键位置的操作图；图3：自动整理好的干净表格。" }
         ]
       },
       family: {
         expHint: "(填写以前多花多少钱、省钱清单、避坑点)",
-        topicPlaceholder: "例：一家三口每月生活费2500元，我们的买菜和日用品清单公开",
-        articleExpPlaceholder: "用大白话写2-3句。例：以前总在直播间凑单买一堆吃灰日用品，半年多花好几千。后来改成每周列清单买菜、洗衣液换大桶装。唯一注意点是绿叶菜别囤超过3天，容易烂更浪费。",
-        xiaolvshuExpPlaceholder: "例：图1是每周买菜账单截图，图2是冰箱分类收纳实拍，图3是省钱前后每月支出对比图。",
-        sampleTopics: [
-          "月薪5千也能存下钱：我坚持半年的“无痛存钱法”",
-          "养娃前千万别乱买！这6样母婴用品买回来90%在吃灰",
-          "手机里最容易偷偷扣钱的4个自动续费坑，快花1分钟检查"
-        ],
+        topicPlaceholder: "例：一家三口每月生活费2500元，我们的买菜清单公开",
+        articleExpPlaceholder: "用大白话写2-3句。例：以前总在直播间凑单买一堆吃灰日用品，半年多花好几千。后来改成每周列清单买菜、洗衣液换大桶装，唯一注意绿叶菜别囤超3天。",
+        xiaolvshuExpPlaceholder: "例：图1是每周买菜账单，图2是冰箱分类收纳实拍，图3是省钱前后对比图。",
+        sampleTopics: ["月薪5千也能存下钱：我坚持半年的“无痛存钱法”", "养娃前千万别乱买！这6样母婴用品买回来90%在吃灰", "手机里最容易偷偷扣钱的4个自动续费坑，快花1分钟检查"],
         sampleExpsArticle: [
-          { label: "家庭省钱清单实录", text: "以前总被直播间“满减凑单”吸引，买回一堆用不完的纸巾和零食，一个月光日用品就花两千多。后来改用每周列好清单去菜市场一次买齐，日用品只买大桶替换装。提醒一下：绿叶菜千万别贪便宜囤一周，放烂了比单买还贵。" },
-          { label: "母婴闲置避坑经历", text: "生娃前看别人推荐买了一堆温奶器、恒温水壶、学步带，结果月子里根本用不上全在角落吃灰，白花了一千多。其实前期把核心的几样备齐就行，其他的等真正需要了再下单，当天基本都能送到。" }
+          { label: "家庭省钱清单实录", text: "以前总被凑单满减吸引买回一堆吃灰零食，一个月日用品花两千多。后来改用每周列清单买菜、日用品买大桶装，绿叶菜千万别囤超3天容易烂。" }
         ],
         sampleExpsXiaolvshu: [
-          { label: "买菜记账实拍图", text: "图1：一周一家三口买菜总花费小票（不到300块）；图2：洗切分装进保鲜盒的冰箱实拍；图3：半年存下两万块的极简记账表。" },
-          { label: "手机防扣费截图", text: "图1：微信支付里“扣费服务”的入口箭头；图2：支付宝“免密支付/自动扣款”关闭步骤；图3：平时最容易忘关的视频/网盘会员提醒。" }
+          { label: "买菜记账实拍图", text: "图1：一周一家三口买菜小票（不到300块）；图2：冰箱分装实拍；图3：极简记账表截图。" }
         ]
       },
       custom: {
         expHint: "(填写真实经过、具体数字、避坑提醒)",
-        topicPlaceholder: "例：给家里做一次大扫除断舍离：卖掉闲置赚了一千多",
-        articleExpPlaceholder: "用大白话写2-3句。例：把吃灰两年的咖啡机和旧衣服挂二手平台，两周卖了1200块。经验是拍照一定要在白天自然光下拍，把小瑕疵提前写清楚反而成交更快、没售后扯皮。",
-        xiaolvshuExpPlaceholder: "例：图1是整理出来的闲置物品合照，图2是打包发货实拍，图3是平台到账截图。",
-        sampleTopics: [
-          "给家里做一次断舍离：卖掉闲置赚了一千多，心也轻了",
-          "普通人下班后花1小时做这3件小事，半年后悄悄拉开差距",
-          "别再冲动消费！下单前默念这3个问题，一年省下上万块"
-        ],
+        topicPlaceholder: "例：给家里做一次断舍离：卖掉闲置赚了一千多 / 九成新咖啡机转让",
+        articleExpPlaceholder: "用大白话写2-3句。例：把吃灰两年的咖啡机挂二手平台，两周卖了1200块。经验是白天自然光拍照，把小瑕疵提前写清楚反而成交更快没扯皮。",
+        xiaolvshuExpPlaceholder: "例：图1是闲置合照，图2是打包发货实拍，图3是平台到账截图。",
+        sampleTopics: ["给家里做一次断舍离：卖掉闲置赚了一千多，心也轻了", "九成新家用全自动咖啡机（原价1800，现650出）", "普通人下班后花1小时做这3件小事，半年后悄悄拉开差距"],
         sampleExpsArticle: [
-          { label: "卖闲置实操细节", text: "周末清理了家里吃灰两年的咖啡机、小家电和几件没穿过的衣服挂二手平台，前后两周居然卖了1200多块。最实用的经验是：拍照千万别在晚上开黄灯拍，白天窗边拍最显新，另外瑕疵提前拍出来写明，反而成交极快还没售后扯皮。" }
+          { label: "卖闲置实操细节", text: "清理了吃灰两年的咖啡机和旧衣服挂二手平台卖了1200多。核心经验：白天窗边自然光拍照最显新，瑕疵提前写清楚反而成交快没售后扯皮。" }
         ],
         sampleExpsXiaolvshu: [
-          { label: "断舍离战果图", text: "图1：清理前堆满杂物的房间角落；图2：打包寄出的快递盒合照；图3：平台陆续确认收货到账1200元的截图。" }
+          { label: "断舍离战果图", text: "图1：清理前杂物角落；图2：打包快递盒合照；图3：到账1200元截图。" }
         ]
       }
     };
 
-    const DEFAULT_TEMPLATES = {
+    const PROMPT_TEXTS = {
       article: `请扮演一位有多年生活经验、说话真诚接地气的普通人，帮我写一篇微信公众号文章。
 
 【文章主题】：{{主题}}
 【我想表达的真实核心内容/经历】：{{细节}}
 
 【写作要求（必须严格遵守）】：
-1. **黄金开头**：前 150 字直接戳中生活痛点或说出反差感，不要出现“随着时代的发展”、“总而言之”、“众所周知”这种像教科书或机器人的废话。
-2. **手机阅读排版**：通篇使用像和朋友微信聊天一样的口语短句。**每段绝对不超过 3 句话（约 60 字）**，段与段之间空行，方便手机阅读。
-3. **真情实感**：保留缺点或避坑提醒（比如哪个地方容易踩坑），不要全篇吹捧，这样读者才信任。
-4. **字数控制**：800～1000 字左右，干脆利落，不注水。
-5. **互动结尾**：结尾留一个能让读者在评论区留言的小问题（例如：“你家里也有类似鸡肋或好用的东西吗？评论区聊聊”）。
+1. **黄金开头**：前 150 字直接戳中生活痛点或说出反差感，不要出现“随着时代的发展”、“总而言之”、“众所周知”这种废话。
+2. **手机阅读排版**：口语短句，**每段绝对不超过 3 句话（约 60 字）**，段与段之间空行。
+3. **真情实感**：保留缺点或避坑提醒，不要全篇吹捧。
+4. **字数控制**：800～1000 字左右。
+5. **互动结尾**：结尾留一个能让读者在评论区留言的小问题。
 6. **格式输出**：第一行用 # 写出暂定标题，正文分 3 个左右 ## 小标题，关键结论用 **加粗** 突出。`,
 
-      xiaolvshu: `我想在微信公众号发一篇“贴图（小绿书）”短内容，我会配 3～6 张实拍图/文字图。请帮我写一段配合图片的文案。
+      xiaolvshu: `我想在微信公众号发一篇“贴图（小绿书）”短内容，配 3～6 张实拍图/文字图。
 
 【内容主题】：{{主题}}
 【图片内容说明】：{{细节}}
 
 【写作要求】：
-1. 字数控制在 **200～350 字**，短小精悍，一眼能看完。
+1. 字数控制在 **200～350 字**，短小精悍。
 2. 多用项目符号（如 ✅、❌ 或 1. 2. 3.）列出重点结论。
-3. 语气像发朋友圈分享好东西一样自然真实，结尾引导大家点赞、收藏或评论提问，并附上 3 个精准话题标签。
+3. 语气自然真实，结尾引导点赞收藏评论，并附 3 个精准话题标签。
 4. 第一行用 # 写出 1 个 18 字以内的短标题，关键重点用 **加粗** 突出。`,
 
-      polish: `这是我刚刚写好/修改完的公众号文章正文：
+      polish: `这是我刚刚写好的公众号文章正文：
 """
 {{正文}}
 """
 
 请帮我做两件事：
-1. 结合公众号读者喜欢“实用、有好奇心、能解决具体痛点、带一点情绪共鸣”的特点，帮我拟 **10 个不同的标题**（控制在中文字数 22 字以内，不要做低俗标题党，要让读者一眼知道看这篇能得到什么好处）。输出格式用 ## 一、10个爆款备选标题 开头，并用 1. 2. 3. 序号列出。
-2. 帮我优化一下文章的**前两段（黄金开头）**，消除机器味和铺垫废话，让读者点进来后在前 5 秒就想继续往下读完。输出格式用 ## 二、优化后的黄金前两段 开头。`
+1. 拟 **10 个不同的标题**（22字以内，实用+有好奇心），用 ## 一、10个爆款备选标题 开头，1-10 列出。
+2. 优化文章的**前两段（黄金开头）**，前 5 秒留住读者，用 ## 二、优化后的黄金前两段 开头。`,
+
+      xhs_note: `请写一篇高赞高收藏的小红书爆款图文笔记。
+【笔记主题】：{{主题}}
+【实拍细节/个人感受】：{{细节}}
+要求：1. 第一行 # 18字以内吸睛标题（带1个Emoji）；2. 给出 ## 封面图大字建议；3. ## 笔记正文 300-500字，口语短句+Emoji分段+至少1个真实避坑；4. 结尾互动提问+5-7个#话题标签。`,
+
+      xhs_polish: `正文如下：
+"""
+{{正文}}
+"""
+请给出：1. ## 一、10个小红书高点击标题（18字内带Emoji）；2. ## 二、3组首图封面大字文案（主标题+副标题）。`,
+
+      video_script: `请写一份 35～50 秒（180-260字纯口播词）的抖音/视频号口播脚本。
+【主题】：{{主题}}
+【核心卖点/经验】：{{细节}}
+要求：第一行 # 发布标题；用 ## 拆成 0-3秒黄金钩子、4-18秒痛点对比、19-35秒实测干货、结尾引导四段，每段标明 [画面动作] 和 口播台词。`,
+
+      video_hooks: `围绕主题【{{主题}}】和卖点【{{细节}}】，写 10 句短视频前 3 秒黄金开头钩子（每句15-25字，含好奇/劝退/痛点/反差型），第一行 # 主题，用 ## 10个前3秒黄金完播开头 1-10 列出。`,
+
+      xy_listing: `请写一份高搜索权重、高转化的闲鱼/拼多多商品文案。
+【商品】：{{主题}}
+【细节/价格/成色】：{{细节}}
+要求：第一行 # 30字内高搜索权重标题；正文分 ## 一、推荐/转让原因、## 二、核心细节与实拍说明（提前写明小瑕疵防扯皮）、## 三、发货与售后承诺，末尾附 5 个搜索热词。`,
+
+      xy_reply: `我在卖【{{主题}}】，补充：【{{细节}}】。请用 ## 分 3 段整理高情商回复话术：1. 买家砍价太狠怎么回绝；2. 已读不回怎么催单；3. 常见质量/运费防扯皮回复。`
     };
 
     function escapeHtml(str) {
@@ -413,12 +526,11 @@
       let cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, "");
       const openIdx = cleaned.toLowerCase().indexOf("<think>");
       if (openIdx !== -1) cleaned = cleaned.slice(0, openIdx);
-      cleaned = cleaned.replace(/^```(?:markdown|md)?\s*\n?/i, "").replace(/\n?```\s*$/i, "");
-      return cleaned.trim();
+      return cleaned.replace(/^```(?:markdown|md)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
     }
 
     function splitTitleAndBody(md, mode) {
-      if (mode === "polish") return { title: "", body: md };
+      if (mode === "polish" || mode === "xhs_polish") return { title: "", body: md };
       const lines = md.split(/\r?\n/);
       let title = "";
       let bodyStartIndex = 0;
@@ -448,36 +560,26 @@
       for (let line of lines) {
         const trimmed = line.trim();
         if (!trimmed) continue;
-
         if (/^[-*_]{3,}$/.test(trimmed)) {
           html += `<hr style="border: none; border-top: 1px solid #e5e7eb; margin: 22px 0;" />`;
           continue;
         }
-
         const safe = formatInlineMarkdown(escapeHtml(trimmed), accent);
-
         if (trimmed.startsWith("# ") && !trimmed.startsWith("## ")) {
-          const text = safe.replace(/^#\s+/, "");
-          html += `<h1 style="margin: 0 0 20px 0; font-size: 20px; font-weight: 700; color: #1a1a1a; line-height: 1.4;">${text}</h1>`;
+          html += `<h1 style="margin: 0 0 20px 0; font-size: 20px; font-weight: 700; color: #1a1a1a; line-height: 1.4;">${safe.replace(/^#\s+/, "")}</h1>`;
         } else if (trimmed.startsWith("## ") || trimmed.startsWith("### ")) {
-          const text = safe.replace(/^#{2,3}\s+/, "");
-          html += `<h2 style="margin: 24px 0 14px 0; padding-left: 10px; border-left: 4px solid ${accent}; font-size: 17px; font-weight: 700; color: #1a1a1a; line-height: 1.4;">${text}</h2>`;
+          html += `<h2 style="margin: 24px 0 14px 0; padding-left: 10px; border-left: 4px solid ${accent}; font-size: 17px; font-weight: 700; color: #1a1a1a; line-height: 1.4;">${safe.replace(/^#{2,3}\s+/, "")}</h2>`;
         } else if (trimmed.startsWith("> ")) {
-          const text = safe.replace(/^&gt;\s*/, "");
-          html += `<blockquote style="margin: 16px 0; padding: 12px 14px; background-color: #f7f8fa; border-left: 3px solid ${accent}; font-size: 15px; line-height: 1.75; color: #555555;">${text}</blockquote>`;
+          html += `<blockquote style="margin: 16px 0; padding: 12px 14px; background-color: #f7f8fa; border-left: 3px solid ${accent}; font-size: 15px; line-height: 1.75; color: #555555;">${safe.replace(/^&gt;\s*/, "")}</blockquote>`;
         } else if (/^[-*]\s+/.test(trimmed)) {
-          const text = safe.replace(/^[-*]\s+/, "");
-          html += `<p style="margin: 0 0 12px 0; padding-left: 8px; font-size: 16px; line-height: 1.75; color: #333333;">• ${text}</p>`;
+          html += `<p style="margin: 0 0 12px 0; padding-left: 8px; font-size: 16px; line-height: 1.75; color: #333333;">• ${safe.replace(/^[-*]\s+/, "")}</p>`;
         } else if (/^\d+[.、]\s*/.test(trimmed)) {
           const m = trimmed.match(/^(\d+[.、]\s*)(.*)$/);
-          const numPart = escapeHtml(m[1]);
-          const bodyPart = formatInlineMarkdown(escapeHtml(m[2]), accent);
-          html += `<p style="margin: 0 0 12px 0; padding-left: 4px; font-size: 16px; line-height: 1.75; color: #333333;"><span style="color: ${accent}; font-weight: 700;">${numPart}</span>${bodyPart}</p>`;
+          html += `<p style="margin: 0 0 12px 0; padding-left: 4px; font-size: 16px; line-height: 1.75; color: #333333;"><span style="color: ${accent}; font-weight: 700;">${escapeHtml(m[1])}</span>${formatInlineMarkdown(escapeHtml(m[2]), accent)}</p>`;
         } else {
           html += `<p style="margin: 0 0 16px 0; font-size: 16px; line-height: 1.75; color: #333333; letter-spacing: 0.4px;">${safe}</p>`;
         }
       }
-
       html += `</section>`;
       return html;
     }
@@ -485,33 +587,33 @@
     function updateTitleBadge() {
       const titleVal = document.getElementById("articleTitleInput").value.trim();
       currentTitle = titleVal;
+      const maxLen = currentPlatform === "xhs" ? 18 : currentPlatform === "xianyu" ? 30 : 22;
       const badge = document.getElementById("titleLenBadge");
-      const len = titleVal.length;
-      badge.textContent = `${len}/22字`;
+      badge.textContent = `${titleVal.length}/${maxLen}字`;
       badge.className =
-        len <= 22
+        titleVal.length <= maxLen
           ? "text-[11px] shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"
           : "text-[11px] shrink-0 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200";
     }
 
     function updateWordCountBadge(text) {
       const badge = document.getElementById("wordCountBadge");
-      if (!text) {
-        badge.classList.add("hidden");
-        return;
-      }
+      if (!text) return badge.classList.add("hidden");
       const pureCount = text.replace(/[\s#*`>]/g, "").length;
-      const mins = Math.max(1, Math.round(pureCount / 400));
-      badge.textContent = `约 ${pureCount} 字 · 预计读 ${mins} 分钟`;
+      if (currentPlatform === "video") {
+        const secs = Math.max(5, Math.round(pureCount / 4.2));
+        badge.textContent = `约 ${pureCount} 字 · 预计口播 ${secs} 秒`;
+      } else {
+        const mins = Math.max(1, Math.round(pureCount / 400));
+        badge.textContent = `约 ${pureCount} 字 · 预计读 ${mins} 分钟`;
+      }
       badge.classList.remove("hidden");
     }
 
     function checkSensitiveWords(text) {
       const patterns = [
-        // 真正的营销极限词（放行“第一步、第一次、第一天、第一眼、第一时间”等日常词）
         /(?:全网|全球|全国|行业|业内|世界|销量|排名)第一|第一(?:名|品牌|选择|推荐)/g,
         /(?:最(?:佳|强|顶)|全网最(?:低|便宜)|顶级|极致|绝对(?:有效|安全|正品|保真)|100%(?:有效|纯正|天然))/g,
-        // 医疗、金融等平台高危违禁词
         /(?:包治|根治|神效|特效|祖传秘方|代替药物|稳赚不赔|保本保息|零风险|永久有效)/g
       ];
       const matches = [];
@@ -522,40 +624,35 @@
       const uniqueMatches = [...new Set(matches)];
       const auditBar = document.getElementById("auditBar");
       if (uniqueMatches.length > 0) {
-        auditBar.textContent = `⚠️ 合规/限流提醒：文中检测到易触发平台审核的绝对化或高危词汇【${uniqueMatches.join("、")}】，建议修改为更柔和的表达。`;
+        auditBar.textContent = `⚠️ 合规/限流提醒：文中检测到高危或极限词汇【${uniqueMatches.join("、")}】，建议修改为更柔和的表达。`;
         auditBar.classList.remove("hidden");
       } else {
         auditBar.classList.add("hidden");
       }
     }
 
-    // 在模板3模式下给每个备选标题注入“单条复制”小按钮（不影响一键复制的 clean HTML）
     function renderInteractivePreview() {
       const previewBox = document.getElementById("previewBox");
       renderedHtml = markdownToWeChatHtml(currentBody, currentColor);
-
-      if (currentMode !== "polish") {
+      if (currentMode !== "polish" && currentMode !== "xhs_polish" && currentMode !== "video_hooks") {
         previewBox.innerHTML = renderedHtml;
         return;
       }
 
       const container = document.createElement("div");
       container.innerHTML = renderedHtml;
-      const paragraphs = container.querySelectorAll("p");
-      paragraphs.forEach((p) => {
-        const text = p.textContent.trim();
-        const match = text.match(/^\d+[.、]\s*(.+)$/);
+      container.querySelectorAll("p").forEach((p) => {
+        const match = p.textContent.trim().match(/^\d+[.、]\s*(.+)$/);
         if (match) {
-          // 剥离括号里的推荐理由，提取纯粹标题
           const cleanTitle = match[1].replace(/[（(][^）)]*(?:理由|封面|适用|推荐)[^）)]*[）)]\s*$/, "").trim();
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "ml-2 px-2 py-0.5 text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded cursor-pointer align-middle";
-          btn.textContent = "复制标题";
+          btn.textContent = "复制";
           btn.addEventListener("click", async () => {
             await navigator.clipboard.writeText(cleanTitle);
             btn.textContent = "✅ 已复制";
-            setTimeout(() => (btn.textContent = "复制标题"), 1500);
+            setTimeout(() => (btn.textContent = "复制"), 1500);
           });
           p.appendChild(btn);
         }
@@ -571,7 +668,7 @@
       currentBody = body;
 
       const titleBar = document.getElementById("titleBar");
-      if (currentMode !== "polish" && title) {
+      if (title) {
         titleBar.classList.remove("hidden");
         document.getElementById("articleTitleInput").value = title;
         updateTitleBadge();
@@ -592,8 +689,11 @@
         document.getElementById("copyRichBtn").disabled = !currentBody;
         document.getElementById("copyPlainBtn").disabled = !currentBody;
         document.getElementById("toggleEditBtn").disabled = !currentBody;
+        document.getElementById("toCardBtn").classList.toggle("hidden", !currentBody);
+
+        const pCfg = PLATFORM_CONFIG[currentPlatform];
         const transferBtn = document.getElementById("polishTransferBtn");
-        if (currentMode !== "polish" && currentBody) {
+        if (pCfg?.polishTarget && currentMode !== pCfg.polishTarget && currentBody) {
           transferBtn.classList.remove("hidden");
         } else {
           transferBtn.classList.add("hidden");
@@ -601,78 +701,49 @@
       }
     }
 
-    // 历史记录管理（最多存 10 条）
-    function getHistory() {
-      try {
-        return JSON.parse(localStorage.getItem("wx_tool_history_v2") || "[]");
-      } catch {
-        return [];
-      }
-    }
+    // ==================== 平台切换与子域名识别 ====================
+    function switchPlatform(plat) {
+      currentPlatform = plat;
+      const cfg = PLATFORM_CONFIG[plat] || PLATFORM_CONFIG.wechat;
 
-    function saveToHistory(item) {
-      const list = getHistory();
-      list.unshift(item);
-      localStorage.setItem("wx_tool_history_v2", JSON.stringify(list.slice(0, 10)));
-      renderHistoryCount();
-    }
+      document.title = cfg.title;
+      document.getElementById("mainTitle").querySelector("span:last-child").textContent = cfg.title;
+      document.getElementById("mainSubtitle").textContent = cfg.subtitle;
+      document.getElementById("brandDot").className = `inline-block w-3 h-3 rounded-full ${cfg.dotClass}`;
 
-    function renderHistoryCount() {
-      document.getElementById("historyCount").textContent = String(getHistory().length);
-    }
+      document.querySelectorAll(".plat-btn").forEach((b) => {
+        b.className =
+          b.dataset.platform === plat
+            ? "plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm transition"
+            : "plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition";
+      });
 
-    function renderHistoryModal() {
-      const list = getHistory();
-      const box = document.getElementById("historyList");
-      if (list.length === 0) {
-        box.innerHTML = `<p class="text-center text-slate-400 py-10">暂无历史生成记录</p>`;
+      const writerWorkspace = document.getElementById("writerWorkspace");
+      const cardStudio = document.getElementById("cardStudio");
+
+      if (plat === "card") {
+        writerWorkspace.classList.add("hidden");
+        cardStudio.classList.remove("hidden");
+        drawCardCanvas();
         return;
       }
-      box.innerHTML = "";
-      list.forEach((item, idx) => {
-        const card = document.createElement("div");
-        card.className = "p-3 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 flex items-start justify-between gap-3";
-        const info = document.createElement("div");
-        info.className = "min-w-0 flex-1";
-        const titleEl = document.createElement("div");
-        titleEl.className = "font-semibold text-slate-800 truncate";
-        titleEl.textContent = item.title || item.topic || "无标题草稿";
-        const metaEl = document.createElement("div");
-        metaEl.className = "text-[11px] text-slate-500 mt-0.5";
-        metaEl.textContent = `${item.time} · ${item.modeLabel} · ${item.provider || ""}`;
-        info.appendChild(titleEl);
-        info.appendChild(metaEl);
 
-        const actions = document.createElement("div");
-        actions.className = "flex items-center gap-1.5 shrink-0";
-        const loadBtn = document.createElement("button");
-        loadBtn.type = "button";
-        loadBtn.className = "px-2.5 py-1 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700";
-        loadBtn.textContent = "恢复";
-        loadBtn.addEventListener("click", () => {
-          syncModeUI(item.mode);
-          document.getElementById("metaBadge").textContent = `历史记录 (${item.provider})`;
-          applyGeneratedContent(item.fullText, false);
-          document.getElementById("historyModal").classList.add("hidden");
-        });
+      cardStudio.classList.add("hidden");
+      writerWorkspace.classList.remove("hidden");
+      document.getElementById("topicLabel").textContent = cfg.topicLabel;
 
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "px-2 py-1 text-xs bg-white border border-slate-300 text-slate-500 rounded-lg hover:text-rose-600";
-        delBtn.textContent = "删";
-        delBtn.addEventListener("click", () => {
-          const all = getHistory();
-          all.splice(idx, 1);
-          localStorage.setItem("wx_tool_history_v2", JSON.stringify(all));
-          renderHistoryCount();
-          renderHistoryModal();
-        });
-
-        actions.appendChild(loadBtn);
-        actions.appendChild(delBtn);
-        card.appendChild(info);
-        card.appendChild(actions);
-        box.appendChild(card);
+      const btnGroup = document.getElementById("modeBtnGroup");
+      btnGroup.className = cfg.modes.length === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2";
+      btnGroup.innerHTML = "";
+      cfg.modes.forEach((m, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.mode = m.id;
+        btn.className = "mode-btn py-2 px-1.5 text-xs font-medium rounded-xl border transition";
+        btn.textContent = m.label;
+        btn.addEventListener("click", () => syncModeUI(m.id));
+        btnGroup.appendChild(btn);
+        if (idx === 0) syncModeUI(m.id);
       });
     }
 
@@ -700,12 +771,11 @@
       }
 
       topicInput.placeholder = cfg.topicPlaceholder;
-
       if (currentMode === "xiaolvshu") {
         expLabel.innerHTML = `4. 图片内容说明 <span class="text-xs font-normal text-emerald-600">(按图1、图2、图3顺序写)</span>`;
         expTextarea.placeholder = cfg.xiaolvshuExpPlaceholder;
       } else {
-        expLabel.innerHTML = `4. 真实核心内容 / 经历 <span class="text-xs font-normal text-emerald-600">${cfg.expHint}</span>`;
+        expLabel.innerHTML = `4. 真实核心内容 / 卖点经历 <span class="text-xs font-normal text-emerald-600">${cfg.expHint}</span>`;
         expTextarea.placeholder = cfg.articleExpPlaceholder;
       }
 
@@ -732,7 +802,6 @@
         btn.type = "button";
         btn.className = "text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 transition text-left";
         btn.textContent = `填入：${item.label}`;
-        btn.title = item.text;
         btn.addEventListener("click", () => {
           expTextarea.value = item.text;
           localStorage.setItem("wx_tool_experience", item.text);
@@ -751,24 +820,215 @@
             : "mode-btn py-2 px-1.5 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
       });
 
-      const standardInputs = document.getElementById("standardInputs");
-      const polishInputs = document.getElementById("polishInputs");
-
-      if (mode === "polish") {
-        standardInputs.classList.add("hidden");
-        polishInputs.classList.remove("hidden");
-      } else {
-        standardInputs.classList.remove("hidden");
-        polishInputs.classList.add("hidden");
-        updateTrackExamples(false);
-      }
+      const isDraftMode = mode === "polish" || mode === "xhs_polish";
+      document.getElementById("standardInputs").classList.toggle("hidden", isDraftMode);
+      document.getElementById("polishInputs").classList.toggle("hidden", !isDraftMode);
+      if (!isDraftMode) updateTrackExamples(false);
 
       if (!document.getElementById("useCustomPrompt").checked) {
-        document.getElementById("promptPreview").value = DEFAULT_TEMPLATES[mode];
+        document.getElementById("promptPreview").value = PROMPT_TEXTS[mode] || "";
       } else {
         const savedPrompt = localStorage.getItem("wx_tool_prompt_" + mode);
-        document.getElementById("promptPreview").value = savedPrompt || DEFAULT_TEMPLATES[mode];
+        document.getElementById("promptPreview").value = savedPrompt || PROMPT_TEXTS[mode] || "";
       }
+    }
+
+    // ==================== 纯前端 Canvas 卡片制图工坊 ====================
+    const CARD_SKINS = {
+      paper:  { bg1: "#fafaf7", bg2: "#f3f4ef", cardBg: "#ffffff", text: "#1f2937", sub: "#4b5563", accent: "#059669", tagBg: "#ecfdf5" },
+      mint:   { bg1: "#ecfdf5", bg2: "#d1fae5", cardBg: "#ffffff", text: "#064e3b", sub: "#374151", accent: "#059669", tagBg: "#d1fae5" },
+      kraft:  { bg1: "#f7efe5", bg2: "#efe2d1", cardBg: "#fffdf9", text: "#3e2c20", sub: "#6b5344", accent: "#b45309", tagBg: "#fef3c7" },
+      sunset: { bg1: "#fff7ed", bg2: "#ffedd5", cardBg: "#ffffff", text: "#431407", sub: "#57534e", accent: "#ea580c", tagBg: "#ffedd5" },
+      tech:   { bg1: "#eff6ff", bg2: "#dbeafe", cardBg: "#ffffff", text: "#1e3a8a", sub: "#334155", accent: "#2563eb", tagBg: "#dbeafe" },
+      dark:   { bg1: "#111827", bg2: "#030712", cardBg: "#1f2937", text: "#f9fafb", sub: "#d1d5db", accent: "#f59e0b", tagBg: "#374151" },
+    };
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const lines = [];
+      for (const para of text.split(/\r?\n/)) {
+        if (!para.trim()) {
+          lines.push("");
+          continue;
+        }
+        let line = "";
+        for (const ch of para) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+      }
+      return lines;
+    }
+
+    function drawCardCanvas() {
+      const canvas = document.getElementById("cardCanvas");
+      const ctx = canvas.getContext("2d");
+      const dims = {
+        "3:4": { w: 900, h: 1200 },
+        "2.35:1": { w: 1175, h: 500 },
+        "1:1": { w: 1000, h: 1000 },
+      }[cardRatio];
+
+      canvas.width = dims.w;
+      canvas.height = dims.h;
+
+      const skin = CARD_SKINS[cardSkin] || CARD_SKINS.paper;
+      const grad = ctx.createLinearGradient(0, 0, dims.w, dims.h);
+      grad.addColorStop(0, skin.bg1);
+      grad.addColorStop(1, skin.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, dims.w, dims.h);
+
+      const pad = cardRatio === "2.35:1" ? 36 : 56;
+      const innerW = dims.w - pad * 2;
+      const innerH = dims.h - pad * 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.08)";
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = skin.cardBg;
+      drawRoundRect(ctx, pad, pad, innerW, innerH, 28);
+      ctx.fill();
+      ctx.restore();
+
+      const cPad = cardRatio === "2.35:1" ? 44 : 60;
+      const x = pad + cPad;
+      let y = pad + cPad;
+      const contentW = innerW - cPad * 2;
+
+      // 顶部角标
+      const tag = document.getElementById("cardTag").value.trim();
+      if (tag) {
+        ctx.font = "bold 24px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        const tw = ctx.measureText(tag).width + 36;
+        ctx.fillStyle = skin.tagBg;
+        drawRoundRect(ctx, x, y, tw, 44, 12);
+        ctx.fill();
+        ctx.fillStyle = skin.accent;
+        ctx.fillText(tag, x + 18, y + 30);
+        y += 74;
+      }
+
+      // 主标题
+      const title = document.getElementById("cardTitle").value.trim();
+      const titleSize = cardRatio === "2.35:1" ? 46 : 52;
+      ctx.font = `bold ${titleSize}px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif`;
+      ctx.fillStyle = skin.text;
+      const titleLines = wrapCanvasText(ctx, title, contentW);
+      titleLines.forEach((l) => {
+        ctx.fillText(l, x, y + titleSize);
+        y += titleSize * 1.32;
+      });
+
+      // 分割装饰线
+      y += 14;
+      ctx.fillStyle = skin.accent;
+      drawRoundRect(ctx, x, y, 90, 7, 4);
+      ctx.fill();
+      y += 42;
+
+      // 正文要点（若2.35:1首图空间有限，自动控制行数）
+      const body = document.getElementById("cardBody").value.trim();
+      if (body) {
+        const bodySize = cardRatio === "2.35:1" ? 26 : 32;
+        ctx.font = `${bodySize}px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif`;
+        ctx.fillStyle = skin.sub;
+        const bodyLines = wrapCanvasText(ctx, body, contentW);
+        const maxY = pad + innerH - cPad - 50;
+        for (const l of bodyLines) {
+          if (y + bodySize > maxY) break;
+          ctx.fillText(l, x, y + bodySize);
+          y += l === "" ? bodySize * 0.7 : bodySize * 1.55;
+        }
+      }
+
+      // 底部水印署名
+      const footer = document.getElementById("cardFooter").value.trim();
+      if (footer) {
+        ctx.font = "22px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.fillStyle = skin.accent;
+        ctx.fillText(`—  ${footer}`, x, pad + innerH - cPad + 8);
+      }
+    }
+
+    // ==================== 历史记录 ====================
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("wx_tool_history_v2") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(item) {
+      const list = getHistory();
+      list.unshift(item);
+      localStorage.setItem("wx_tool_history_v2", JSON.stringify(list.slice(0, 10)));
+      document.getElementById("historyCount").textContent = String(getHistory().length);
+    }
+
+    function renderHistoryModal() {
+      const list = getHistory();
+      const box = document.getElementById("historyList");
+      if (list.length === 0) {
+        box.innerHTML = `<p class="text-center text-slate-400 py-10">暂无历史生成记录</p>`;
+        return;
+      }
+      box.innerHTML = "";
+      list.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3";
+        const info = document.createElement("div");
+        info.className = "min-w-0 flex-1";
+        info.innerHTML = `<div class="font-semibold text-slate-800 truncate">${escapeHtml(item.title || item.topic || "无标题草稿")}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.time)} · ${escapeHtml(item.modeLabel)} · ${escapeHtml(item.provider || "")}</div>`;
+
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-1.5 shrink-0";
+        const loadBtn = document.createElement("button");
+        loadBtn.type = "button";
+        loadBtn.className = "px-2.5 py-1 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700";
+        loadBtn.textContent = "恢复";
+        loadBtn.addEventListener("click", () => {
+          if (item.platform) switchPlatform(item.platform);
+          syncModeUI(item.mode);
+          document.getElementById("metaBadge").textContent = `历史记录 (${item.provider})`;
+          applyGeneratedContent(item.fullText, false);
+          document.getElementById("historyModal").classList.add("hidden");
+        });
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "px-2 py-1 text-xs bg-white border border-slate-300 text-slate-500 rounded-lg hover:text-rose-600";
+        delBtn.textContent = "删";
+        delBtn.addEventListener("click", () => {
+          const all = getHistory();
+          all.splice(idx, 1);
+          localStorage.setItem("wx_tool_history_v2", JSON.stringify(all));
+          document.getElementById("historyCount").textContent = String(all.length);
+          renderHistoryModal();
+        });
+        actions.appendChild(loadBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(info);
+        card.appendChild(actions);
+        box.appendChild(card);
+      });
     }
 
     function loadTurnstileWidget(siteKey) {
@@ -779,12 +1039,8 @@
         turnstileWidgetId = window.turnstile.render("#turnstileBox", {
           sitekey: siteKey,
           theme: "light",
-          callback: (token) => {
-            turnstileToken = token;
-          },
-          "expired-callback": () => {
-            turnstileToken = "";
-          },
+          callback: (token) => { turnstileToken = token; },
+          "expired-callback": () => { turnstileToken = ""; },
         });
       };
       const script = document.createElement("script");
@@ -793,19 +1049,30 @@
       document.head.appendChild(script);
     }
 
+    // ==================== 初始化与事件绑定 ====================
     window.addEventListener("DOMContentLoaded", async () => {
-      // 恢复草稿和设置
       ["track", "topic", "experience", "draftInput", "provider", "accessPassword", "byokUrl", "byokKey", "byokModel"].forEach((id) => {
         const saved = localStorage.getItem("wx_tool_" + id);
         if (saved !== null) document.getElementById(id).value = saved;
-        const eventName = id === "track" || id === "provider" ? "change" : "input";
-        document.getElementById(id).addEventListener(eventName, (e) => {
+        document.getElementById(id).addEventListener(id === "track" || id === "provider" ? "change" : "input", (e) => {
           localStorage.setItem("wx_tool_" + id, e.target.value);
         });
       });
 
-      syncModeUI("article");
-      renderHistoryCount();
+      // 子域名自动路由识别
+      const host = window.location.hostname.toLowerCase();
+      let initialPlatform = "wechat";
+      if (host.startsWith("xhs.")) initialPlatform = "xhs";
+      else if (host.startsWith("dy.") || host.startsWith("video.")) initialPlatform = "video";
+      else if (host.startsWith("xy.") || host.startsWith("xianyu.")) initialPlatform = "xianyu";
+      else if (host.startsWith("card.")) initialPlatform = "card";
+
+      switchPlatform(initialPlatform);
+      document.getElementById("historyCount").textContent = String(getHistory().length);
+
+      document.querySelectorAll(".plat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchPlatform(btn.dataset.platform));
+      });
 
       document.getElementById("track").addEventListener("change", () => updateTrackExamples(true));
       document.getElementById("topic").addEventListener("input", () => (isTopicSample = false));
@@ -818,9 +1085,62 @@
         }
       });
 
-      // 检测后台配置与引流横幅
+      // 卡片工坊监听
+      document.querySelectorAll(".ratio-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cardRatio = btn.dataset.ratio;
+          document.querySelectorAll(".ratio-btn").forEach((b) => {
+            b.className = b.dataset.ratio === cardRatio
+              ? "ratio-btn py-2 px-2 text-xs font-medium rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-700"
+              : "ratio-btn py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-600";
+          });
+          drawCardCanvas();
+        });
+      });
+
+      document.querySelectorAll(".skin-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cardSkin = btn.dataset.skin;
+          document.querySelectorAll(".skin-btn").forEach((b) => b.classList.remove("ring-2", "ring-emerald-500"));
+          btn.classList.add("ring-2", "ring-emerald-500");
+          drawCardCanvas();
+        });
+      });
+
+      ["cardTag", "cardTitle", "cardBody", "cardFooter"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", drawCardCanvas);
+      });
+
+      document.getElementById("downloadCardBtn").addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.download = `爆款配图_${Date.now()}.png`;
+        link.href = document.getElementById("cardCanvas").toDataURL("image/png");
+        link.click();
+      });
+
+      // 一键把刚生成的文章标题和要点送入卡片工坊
+      document.getElementById("toCardBtn").addEventListener("click", () => {
+        if (isEditing) currentBody = document.getElementById("editBodyTextarea").value.trim();
+        document.getElementById("cardTitle").value = currentTitle || document.getElementById("topic").value.trim() || "实用干货分享";
+        // 提取带项目符号或小标题的前 4 条干货作为卡片正文
+        const keyLines = currentBody
+          .split(/\r?\n/)
+          .map((l) => l.trim().replace(/^[#*>\-\s]+/, "").replace(/\*\*/g, ""))
+          .filter((l) => l.length > 4 && l.length < 45)
+          .slice(0, 4);
+        document.getElementById("cardBody").value = keyLines.map((l) => (l.startsWith("✅") || l.startsWith("⚠️") ? l : `✅ ${l}`)).join("\n");
+        switchPlatform("card");
+      });
+
+      // 检测云端配置
       try {
         const res = await fetch("/api/generate");
+        const ctype = res.headers.get("content-type") || "";
+        if (!ctype.includes("application/json")) {
+          const txt = await res.text();
+          const m = txt.match(/<title>([^<]+)<\/title>/i);
+          throw new Error(`HTTP ${res.status} ${m ? m[1].trim() : "非JSON响应"}`);
+        }
         const data = await res.json();
         const statusEl = document.getElementById("serverStatus");
 
@@ -831,10 +1151,9 @@
           q.textContent = `公共免费额度：每人每日最多 ${data.dailyLimit} 次（填写自带 Key 不受限制）`;
           q.classList.remove("hidden");
         }
-
-        // 公众号引流横幅
         if (data.promoWechatName) {
           document.getElementById("promoWechatBadge").textContent = data.promoWechatName;
+          document.getElementById("cardFooter").value = `关注公众号：${data.promoWechatName}`;
           if (data.promoText) document.getElementById("promoTextContent").textContent = data.promoText;
           document.getElementById("promoBanner").classList.remove("hidden");
           document.getElementById("copyPromoWechatBtn").addEventListener("click", async () => {
@@ -845,61 +1164,44 @@
           });
         }
 
-        // 动态同步引擎下拉框状态
         const available = data.availableProviders || [];
-        const providerSelect = document.getElementById("provider");
-        Array.from(providerSelect.options).forEach((opt) => {
+        Array.from(document.getElementById("provider").options).forEach((opt) => {
           if (opt.value === "auto") return;
           const baseLabel = PROVIDER_LABELS[opt.value] || opt.value;
-          if (!available.includes(opt.value)) {
-            opt.disabled = true;
-            opt.textContent = `${baseLabel} (未配置)`;
-          } else {
-            opt.disabled = false;
-            opt.textContent = `${baseLabel} ✅`;
-          }
+          opt.disabled = !available.includes(opt.value);
+          opt.textContent = available.includes(opt.value) ? `${baseLabel} ✅` : `${baseLabel} (未配置)`;
         });
 
-        if (available.length > 0) {
-          statusEl.textContent = `✅ 云端已就绪 (${available.length}个引擎)`;
-          statusEl.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
-        } else {
-          statusEl.textContent = "⚠️ 云端未配置 Key（可用自带 Key）";
-          statusEl.className = "text-xs px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
-        }
-      } catch {
-        document.getElementById("serverStatus").textContent = "⚠️ 本地预览模式";
+        statusEl.textContent = available.length > 0 ? `✅ 云端已就绪 (${available.length}个引擎)` : "⚠️ 云端未配置 Key";
+        statusEl.className = available.length > 0
+          ? "text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+          : "text-xs px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+      } catch (err) {
+        const statusEl = document.getElementById("serverStatus");
+        statusEl.textContent = `⚠️ 后端未连通 (${err.message})`;
+        statusEl.className = "text-xs px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
       }
-    });
-
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => syncModeUI(btn.dataset.mode));
     });
 
     document.getElementById("useCustomPrompt").addEventListener("change", (e) => {
-      if (!e.target.checked) {
-        document.getElementById("promptPreview").value = DEFAULT_TEMPLATES[currentMode];
-      } else {
-        const saved = localStorage.getItem("wx_tool_prompt_" + currentMode);
-        document.getElementById("promptPreview").value = saved || DEFAULT_TEMPLATES[currentMode];
-      }
+      document.getElementById("promptPreview").value = e.target.checked
+        ? localStorage.getItem("wx_tool_prompt_" + currentMode) || PROMPT_TEXTS[currentMode] || ""
+        : PROMPT_TEXTS[currentMode] || "";
     });
 
     document.getElementById("resetPromptBtn").addEventListener("click", () => {
       localStorage.removeItem("wx_tool_prompt_" + currentMode);
       document.getElementById("useCustomPrompt").checked = false;
-      document.getElementById("promptPreview").value = DEFAULT_TEMPLATES[currentMode];
+      document.getElementById("promptPreview").value = PROMPT_TEXTS[currentMode] || "";
     });
 
-    // BYOK 快捷模板
     document.querySelectorAll(".byok-preset").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const presets = {
+        const p = {
           zhipu: { url: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4.7-flash" },
           deepseek: { url: "https://api.deepseek.com", model: "deepseek-flash" },
           groq: { url: "https://api.groq.com/openai/v1", model: "qwen/qwen3.8-27b" },
-        };
-        const p = presets[btn.dataset.preset];
+        }[btn.dataset.preset];
         document.getElementById("byokUrl").value = p.url;
         document.getElementById("byokModel").value = p.model;
         localStorage.setItem("wx_tool_byokUrl", p.url);
@@ -915,7 +1217,6 @@
       });
     });
 
-    // 色系切换
     document.querySelectorAll(".color-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
         currentColor = dot.dataset.color;
@@ -925,12 +1226,10 @@
       });
     });
 
-    // 预览 / 修改正文切换
     document.getElementById("toggleEditBtn").addEventListener("click", () => {
       const previewBox = document.getElementById("previewBox");
       const editBox = document.getElementById("editBox");
       const toggleBtn = document.getElementById("toggleEditBtn");
-
       if (!isEditing) {
         isEditing = true;
         document.getElementById("editBodyTextarea").value = currentBody;
@@ -949,46 +1248,35 @@
       }
     });
 
-    // 一键带入模板3打磨
     document.getElementById("polishTransferBtn").addEventListener("click", () => {
-      if (isEditing) {
-        currentBody = document.getElementById("editBodyTextarea").value.trim();
-      }
+      if (isEditing) currentBody = document.getElementById("editBodyTextarea").value.trim();
       const fullDraft = (currentTitle ? `# ${currentTitle}\n\n` : "") + currentBody;
-      if (!fullDraft.trim()) return;
+      const target = PLATFORM_CONFIG[currentPlatform]?.polishTarget;
+      if (!fullDraft.trim() || !target) return;
       document.getElementById("draftInput").value = fullDraft;
       localStorage.setItem("wx_tool_draftInput", fullDraft);
-      syncModeUI("polish");
+      syncModeUI(target);
       document.getElementById("draftInput").focus();
     });
 
-    // 历史记录弹窗控制
     document.getElementById("historyBtn").addEventListener("click", () => {
       renderHistoryModal();
       document.getElementById("historyModal").classList.remove("hidden");
     });
-    document.getElementById("closeHistoryBtn").addEventListener("click", () => {
-      document.getElementById("historyModal").classList.add("hidden");
-    });
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => document.getElementById("historyModal").classList.add("hidden"));
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       localStorage.removeItem("wx_tool_history_v2");
-      renderHistoryCount();
+      document.getElementById("historyCount").textContent = "0";
       renderHistoryModal();
     });
 
-    // 核心生成逻辑（支持 SSE 流式输出）
     document.getElementById("generateBtn").addEventListener("click", async () => {
       const topic = document.getElementById("topic").value.trim();
       const draft = document.getElementById("draftInput").value.trim();
+      const isDraftMode = currentMode === "polish" || currentMode === "xhs_polish";
 
-      if (currentMode === "polish" && !draft) {
-        alert("请先粘贴要打磨的文章正文！");
-        return;
-      }
-      if (currentMode !== "polish" && !topic) {
-        alert("请先填写今天的主题！");
-        return;
-      }
+      if (isDraftMode && !draft) return alert("请先粘贴要打磨的文章正文！");
+      if (!isDraftMode && !topic) return alert("请先填写今天的主题或商品！");
 
       const byokUrl = document.getElementById("byokUrl").value.trim();
       const byokKey = document.getElementById("byokKey").value.trim();
@@ -996,11 +1284,9 @@
       const hasByok = Boolean(byokKey && byokUrl && byokModel);
 
       if (!hasByok && turnstileEnabled && !turnstileToken) {
-        alert("请先完成上方人机安全验证！");
-        return;
+        return alert("请先完成上方人机安全验证！");
       }
 
-      // 若正在编辑模式，切回预览展示流式生成
       if (isEditing) {
         isEditing = false;
         document.getElementById("editBox").classList.add("hidden");
@@ -1012,9 +1298,10 @@
       const preview = document.getElementById("previewBox");
       btn.disabled = true;
       btn.innerHTML = `<span class="animate-pulse">⏳ 正在连接大模型...</span>`;
-      preview.innerHTML = `<div class="py-20 text-center text-slate-400 text-sm animate-pulse">正在连接云端引擎并按防 AI 味指令创作中...</div>`;
+      preview.innerHTML = `<div class="py-20 text-center text-slate-400 text-sm animate-pulse">正在连接云端引擎并按指令创作中...</div>`;
       document.getElementById("titleBar").classList.add("hidden");
       document.getElementById("auditBar").classList.add("hidden");
+      document.getElementById("toCardBtn").classList.add("hidden");
       document.getElementById("copyRichBtn").disabled = true;
       document.getElementById("copyPlainBtn").disabled = true;
       document.getElementById("toggleEditBtn").disabled = true;
@@ -1045,8 +1332,14 @@
 
         const contentType = res.headers.get("content-type") || "";
         if (!contentType.includes("text/event-stream")) {
-          const data = await res.json();
-          preview.innerHTML = `<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-sm border border-rose-200">❌ 生成失败：${escapeHtml(data.error || "未知错误")}</div>`;
+          if (contentType.includes("application/json")) {
+            const data = await res.json();
+            preview.innerHTML = `<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-sm border border-rose-200">❌ 生成失败：${escapeHtml(data.error || "未知错误")}</div>`;
+          } else {
+            const rawHtml = await res.text();
+            const m = rawHtml.match(/<title>([^<]+)<\/title>/i);
+            preview.innerHTML = `<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-sm border border-rose-200">❌ 请求异常（${escapeHtml(m ? m[1] : `HTTP ${res.status}`)}）</div>`;
+          }
           return;
         }
 
@@ -1060,7 +1353,6 @@
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-
           sseBuffer += decoder.decode(value, { stream: true });
           const lines = sseBuffer.split(/\r?\n/);
           sseBuffer = lines.pop() || "";
@@ -1077,7 +1369,7 @@
                   document.getElementById("quotaHint").textContent = `今日公共免费剩余次数：${evt.remaining} 次`;
                 }
               } else if (evt.type === "thinking" && !fullText) {
-                preview.innerHTML = `<div class="py-20 text-center text-emerald-600 text-sm animate-pulse">🧠 模型正在深度构思结构与防 AI 味细节，马上出字...</div>`;
+                preview.innerHTML = `<div class="py-20 text-center text-emerald-600 text-sm animate-pulse">🧠 模型正在构思结构与防 AI 味细节，马上出字...</div>`;
               } else if (evt.type === "chunk") {
                 fullText += evt.text;
                 const now = Date.now();
@@ -1097,12 +1389,12 @@
 
         if (fullText.trim()) {
           applyGeneratedContent(fullText, false);
-          const modeLabels = { article: "模板1·长文", xiaolvshu: "模板2·贴图", polish: "模板3·打磨" };
           saveToHistory({
             id: Date.now(),
             time: new Date().toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+            platform: currentPlatform,
             mode: currentMode,
-            modeLabel: modeLabels[currentMode],
+            modeLabel: PLATFORM_CONFIG[currentPlatform]?.modes.find((m) => m.id === currentMode)?.label || currentMode,
             topic,
             title: currentTitle || topic || "打磨结果",
             fullText: stripModelArtifacts(fullText),
@@ -1121,7 +1413,6 @@
       }
     });
 
-    // 单独复制标题
     document.getElementById("copyTitleBtn").addEventListener("click", async () => {
       const title = document.getElementById("articleTitleInput").value.trim();
       if (!title) return;
@@ -1131,7 +1422,6 @@
       setTimeout(() => (btn.textContent = "复制标题"), 2000);
     });
 
-    // 一键带格式复制纯正文到公众号
     document.getElementById("copyRichBtn").addEventListener("click", async () => {
       if (isEditing) {
         currentBody = document.getElementById("editBodyTextarea").value.trim();
@@ -1139,11 +1429,14 @@
       }
       const btn = document.getElementById("copyRichBtn");
       try {
-        const htmlBlob = new Blob([renderedHtml], { type: "text/html" });
-        const textBlob = new Blob([currentBody], { type: "text/plain" });
-        await navigator.clipboard.write([new ClipboardItem({ "text/html": htmlBlob, "text/plain": textBlob })]);
-        btn.textContent = "✅ 已复制正文！去公众号粘贴";
-        setTimeout(() => (btn.textContent = "📋 一键复制正文到公众号"), 2500);
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([renderedHtml], { type: "text/html" }),
+            "text/plain": new Blob([currentBody], { type: "text/plain" }),
+          }),
+        ]);
+        btn.textContent = "✅ 已复制！直接去粘贴";
+        setTimeout(() => (btn.textContent = "📋 一键带格式复制正文"), 2500);
       } catch {
         const range = document.createRange();
         range.selectNodeContents(document.getElementById("previewBox"));
@@ -1152,16 +1445,14 @@
         sel.addRange(range);
         document.execCommand("copy");
         sel.removeAllRanges();
-        btn.textContent = "✅ 已复制正文！去公众号粘贴";
-        setTimeout(() => (btn.textContent = "📋 一键复制正文到公众号"), 2500);
+        btn.textContent = "✅ 已复制！直接去粘贴";
+        setTimeout(() => (btn.textContent = "📋 一键带格式复制正文"), 2500);
       }
     });
 
-    // 复制纯文本
     document.getElementById("copyPlainBtn").addEventListener("click", async () => {
       if (isEditing) currentBody = document.getElementById("editBodyTextarea").value.trim();
-      const all = (currentTitle ? `# ${currentTitle}\n\n` : "") + currentBody;
-      await navigator.clipboard.writeText(all);
+      await navigator.clipboard.writeText((currentTitle ? `# ${currentTitle}\n\n` : "") + currentBody);
       const btn = document.getElementById("copyPlainBtn");
       btn.textContent = "✅ 已复制";
       setTimeout(() => (btn.textContent = "纯文本"), 2000);
