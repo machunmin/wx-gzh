@@ -1,4 +1,4 @@
-// Cloudflare Workers v3.0: 全平台自媒体矩阵 (公众号/小红书/短视频/闲鱼) + SSE流式 + 防刷限流
+// Cloudflare Workers v3.1: 全平台自媒体矩阵 + SSE流式 + 2小时免重复Turnstile通行证 + KV限流
 
 const PROVIDERS = {
   deepseek: {
@@ -48,7 +48,7 @@ function getConfiguredProviders(env) {
 }
 
 function translateHttpError(status, rawText, providerName) {
-  if (status === 401 || status === 403) return `${providerName} 接口鉴权失败（Key 无效、过期或未实名）`;
+  if (status === 401 || status === 403) return `${providerName} 接口鉴权失败（Key 无效、过期或账户未实名）`;
   if (status === 404) return `${providerName} 接口地址或模型名称填写有误 (404)`;
   if (status === 429) return `${providerName} 免费并发或今日额度已达上限 (429)`;
   if (status >= 500) return `${providerName} 服务端暂时繁忙 (${status})`;
@@ -57,7 +57,7 @@ function translateHttpError(status, rawText, providerName) {
 
 function buildPrompts({ track, mode, topic, experience, draft, customPrompt }) {
   const trackMap = {
-    home: "家居好物与平价生活实测（真实、对比鲜明、重细节、给读者省钱避坑）",
+    home: "家居好物与平价生活用品实测（真实、对比鲜明、重细节、给读者省钱避坑）",
     health: "中老年养生食谱与居家日常健康（合规红线：只聊家常食材做法与日常习惯，绝对禁止写治病、替代药物、医疗诊断）",
     work: "职场效率与打工人实用技能（可直接落地的步骤、高情商话术、省事工具）",
     family: "育儿经验、家庭极简省钱与出行攻略（算清账目、真实清单、帮家庭少花冤枉钱）",
@@ -187,7 +187,7 @@ async function verifyTurnstile(token, ip, secretKey) {
   if (!token) return false;
   try {
     const formData = new FormData();
-    formData.append("secret", secretKey);
+    formData.append("secret", secretKey.trim());
     formData.append("response", token);
     if (ip) formData.append("remoteip", ip);
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -199,6 +199,51 @@ async function verifyTurnstile(token, ip, secretKey) {
   } catch {
     return false;
   }
+}
+
+async function signPassToken(secret, ip, ttlSeconds = 7200) {
+  const exp = Date.now() + ttlSeconds * 1000;
+  const payload = `${exp}.${ip}`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret.trim()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  const sigHex = Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${payload}.${sigHex}`;
+}
+
+async function verifyPassToken(cookieHeader, secret, ip) {
+  if (!cookieHeader || !secret) return false;
+  const match = cookieHeader.match(/(?:^|;\s*)wx_human=([^;]+)/);
+  if (!match) return false;
+  const parts = decodeURIComponent(match[1]).split(".");
+  if (parts.length !== 3) return false;
+  const [expStr, cookieIp, sigHex] = parts;
+  const exp = parseInt(expStr, 10);
+  if (!exp || Date.now() > exp || cookieIp !== ip) return false;
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret.trim()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const expectedBuf = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`${expStr}.${cookieIp}`)
+  );
+  const expectedHex = Array.from(new Uint8Array(expectedBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return sigHex === expectedHex;
 }
 
 async function checkAndConsumeRateLimit(env, ip) {
@@ -262,7 +307,7 @@ async function openStreamWithFirstChunk({ endpoint, apiKey, model, providerName,
   return { reader, firstValue: firstResult.value, providerName, model };
 }
 
-function createNormalizedSseResponse({ reader, firstValue, providerName, model, remaining }) {
+function createNormalizedSseResponse({ reader, firstValue, providerName, model, remaining, setCookieHeader }) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8");
 
@@ -314,9 +359,15 @@ function createNormalizedSseResponse({ reader, firstValue, providerName, model, 
     },
   });
 
-  return new Response(stream, {
-    headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" },
-  });
+  const headers = {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache",
+  };
+  if (setCookieHeader) {
+    headers["Set-Cookie"] = setCookieHeader;
+  }
+
+  return new Response(stream, { headers });
 }
 
 function jsonError(error, status = 400) {
@@ -360,6 +411,7 @@ async function handlePost(request, env) {
       customPrompt,
     });
 
+    // 1. 自带 Key 模式（BYOK）
     if (byok && byok.apiKey && byok.baseUrl && byok.model) {
       const opened = await openStreamWithFirstChunk({
         endpoint: normalizeEndpoint(byok.baseUrl),
@@ -369,24 +421,37 @@ async function handlePost(request, env) {
         systemPrompt,
         userPrompt,
       });
-      return createNormalizedSseResponse({ ...opened, remaining: null });
+      return createNormalizedSseResponse({ ...opened, remaining: null, setCookieHeader: "" });
     }
 
+    // 2. 密码校验
     if (env.ACCESS_PASSWORD && password !== env.ACCESS_PASSWORD) {
       return jsonError("访问密码错误或未填写", 401);
     }
 
+    // 3. Turnstile 验证（已持有 2 小时有效通行证 Cookie 则免重复验证）
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
-    if (env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY) {
-      const valid = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
-      if (!valid) return jsonError("人机安全验证未通过或已过期，请刷新验证后重试", 403);
+    const siteKey = (env.TURNSTILE_SITE_KEY || "").trim();
+    const secretKey = (env.TURNSTILE_SECRET_KEY || "").trim();
+    let newPassCookie = "";
+
+    if (siteKey && secretKey) {
+      const hasPass = await verifyPassToken(request.headers.get("Cookie"), secretKey, clientIp);
+      if (!hasPass) {
+        const valid = await verifyTurnstile(turnstileToken, clientIp, secretKey);
+        if (!valid) return jsonError("人机安全验证未通过或已过期，请完成下方验证后重试", 403);
+        const signed = await signPassToken(secretKey, clientIp, 7200);
+        newPassCookie = `wx_human=${encodeURIComponent(signed)}; Max-Age=7200; Path=/; HttpOnly; Secure; SameSite=Lax`;
+      }
     }
 
+    // 4. 可用引擎检查
     const configured = getConfiguredProviders(env);
     if (configured.length === 0) {
       return jsonError("后台尚未配置免费 API Key，请在“自带 Key”中填入你的 Key 使用。", 500);
     }
 
+    // 5. KV 单 IP 每日限流
     const rateInfo = await checkAndConsumeRateLimit(env, clientIp);
     if (!rateInfo.allowed) {
       return jsonError(
@@ -395,6 +460,7 @@ async function handlePost(request, env) {
       );
     }
 
+    // 6. 引擎队列尝试（12秒超时自动切换）
     let queue = configured;
     if (provider !== "auto" && configured.includes(provider)) {
       queue = [provider, ...configured.filter((p) => p !== provider)];
@@ -411,13 +477,17 @@ async function handlePost(request, env) {
       try {
         const opened = await openStreamWithFirstChunk({
           endpoint,
-          apiKey,
-          model,
+          apiKey: apiKey.trim(),
+          model: model.trim(),
           providerName: cfg.name,
           systemPrompt,
           userPrompt,
         });
-        return createNormalizedSseResponse({ ...opened, remaining: rateInfo.remaining });
+        return createNormalizedSseResponse({
+          ...opened,
+          remaining: rateInfo.remaining,
+          setCookieHeader: newPassCookie,
+        });
       } catch (err) {
         errors.push(err.message);
       }
@@ -434,11 +504,19 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/generate") {
       if (request.method === "GET") {
+        const clientIp = request.headers.get("CF-Connecting-IP") || "";
+        const siteKey = (env.TURNSTILE_SITE_KEY || "").trim();
+        const secretKey = (env.TURNSTILE_SECRET_KEY || "").trim();
+        const turnstileVerified =
+          siteKey && secretKey
+            ? await verifyPassToken(request.headers.get("Cookie"), secretKey, clientIp)
+            : true;
+
         return new Response(
           JSON.stringify({
             requirePassword: Boolean(env.ACCESS_PASSWORD),
-            turnstileSiteKey:
-              env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : "",
+            turnstileSiteKey: siteKey && secretKey ? siteKey : "",
+            turnstileVerified,
             hasRateLimit: Boolean(env.RATE_LIMIT_KV),
             dailyLimit: env.RATE_LIMIT_KV ? parseInt(env.DAILY_LIMIT || "15", 10) : null,
             promoWechatName: env.PROMO_WECHAT_NAME || "",
