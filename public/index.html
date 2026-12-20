@@ -507,11 +507,22 @@
     }
 
     function checkSensitiveWords(text) {
-      const regex = /(最[佳好强高便宜]|第一|绝对|100%|包治|根治|神效|特效|稳赚|保本|永久有效)/g;
-      const matches = [...new Set(text.match(regex) || [])];
+      const patterns = [
+        // 真正的营销极限词（放行“第一步、第一次、第一天、第一眼、第一时间”等日常词）
+        /(?:全网|全球|全国|行业|业内|世界|销量|排名)第一|第一(?:名|品牌|选择|推荐)/g,
+        /(?:最(?:佳|强|顶)|全网最(?:低|便宜)|顶级|极致|绝对(?:有效|安全|正品|保真)|100%(?:有效|纯正|天然))/g,
+        // 医疗、金融等平台高危违禁词
+        /(?:包治|根治|神效|特效|祖传秘方|代替药物|稳赚不赔|保本保息|零风险|永久有效)/g
+      ];
+      const matches = [];
+      patterns.forEach((re) => {
+        const found = text.match(re);
+        if (found) matches.push(...found);
+      });
+      const uniqueMatches = [...new Set(matches)];
       const auditBar = document.getElementById("auditBar");
-      if (matches.length > 0) {
-        auditBar.textContent = `⚠️ 合规/限流提醒：文中检测到易触发平台审核的绝对化或医疗词汇【${matches.join("、")}】，建议修改为更柔和的表达。`;
+      if (uniqueMatches.length > 0) {
+        auditBar.textContent = `⚠️ 合规/限流提醒：文中检测到易触发平台审核的绝对化或高危词汇【${uniqueMatches.join("、")}】，建议修改为更柔和的表达。`;
         auditBar.classList.remove("hidden");
       } else {
         auditBar.classList.add("hidden");
