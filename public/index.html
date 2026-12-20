@@ -30,7 +30,7 @@
       </div>
     </header>
 
-    <!-- 平台矩阵导航条（支持点击切换，也支持绑定不同子域名自动直达） -->
+    <!-- 平台矩阵导航条 -->
     <nav class="flex flex-wrap gap-2 mb-4">
       <button type="button" data-platform="wechat" class="plat-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition">
         💚 公众号 & 贴图
@@ -144,6 +144,7 @@
               <button id="resetPromptBtn" type="button" class="text-[11px] text-emerald-700 hover:underline">↺ 恢复原版</button>
             </div>
             <textarea id="promptPreview" rows="8" class="w-full p-2 text-[11px] leading-relaxed bg-white border border-slate-300 rounded-lg font-mono text-slate-600"></textarea>
+            <p class="text-[11px] text-slate-400">提示：保留 {{主题}}、{{细节}}、{{正文}} 占位符；微调修改会自动保存在本地浏览器。</p>
           </div>
         </details>
 
@@ -163,6 +164,7 @@
           </div>
         </details>
 
+        <!-- Turnstile 人机验证容器（未持有2小时通行证时才显示） -->
         <div id="turnstileBox" class="hidden flex justify-center py-1"></div>
 
         <button id="generateBtn" type="button"
@@ -293,7 +295,7 @@
       </div>
 
       <div class="lg:col-span-7 bg-slate-200/70 p-6 rounded-2xl border border-slate-300 flex flex-col items-center justify-center min-h-[500px]">
-        <p class="text-xs text-slate-500 mb-3">实时高清画布预览（导出自动放大 2 倍不模糊）</p>
+        <p class="text-xs text-slate-500 mb-3">实时高清画布预览（导出自动高清渲染）</p>
         <canvas id="cardCanvas" class="max-w-full max-h-[600px] rounded-xl shadow-lg bg-white"></canvas>
       </div>
     </div>
@@ -326,6 +328,8 @@
     let turnstileWidgetId = null;
     let turnstileToken = "";
     let turnstileEnabled = false;
+    let turnstileVerified = false;
+    let savedTurnstileSiteKey = "";
     let cardRatio = "3:4";
     let cardSkin = "paper";
 
@@ -465,57 +469,88 @@
 【我想表达的真实核心内容/经历】：{{细节}}
 
 【写作要求（必须严格遵守）】：
-1. **黄金开头**：前 150 字直接戳中生活痛点或说出反差感，不要出现“随着时代的发展”、“总而言之”、“众所周知”这种废话。
-2. **手机阅读排版**：口语短句，**每段绝对不超过 3 句话（约 60 字）**，段与段之间空行。
-3. **真情实感**：保留缺点或避坑提醒，不要全篇吹捧。
-4. **字数控制**：800～1000 字左右。
-5. **互动结尾**：结尾留一个能让读者在评论区留言的小问题。
+1. **黄金开头**：前 150 字直接戳中生活痛点或说出反差感，不要出现“随着时代的发展”、“总而言之”、“众所周知”这种像教科书或机器人的废话。
+2. **手机阅读排版**：通篇使用像和朋友微信聊天一样的口语短句。**每段绝对不超过 3 句话（约 60 字）**，段与段之间空行，方便手机阅读。
+3. **真情实感**：保留缺点或避坑提醒（比如哪个地方容易踩坑），不要全篇吹捧，这样读者才信任。
+4. **字数控制**：800～1000 字左右，干脆利落，不注水。
+5. **互动结尾**：结尾留一个能让读者在评论区留言的小问题（例如：“你家里也有类似鸡肋或好用的东西吗？评论区聊聊”）。
 6. **格式输出**：第一行用 # 写出暂定标题，正文分 3 个左右 ## 小标题，关键结论用 **加粗** 突出。`,
 
-      xiaolvshu: `我想在微信公众号发一篇“贴图（小绿书）”短内容，配 3～6 张实拍图/文字图。
+      xiaolvshu: `我想在微信公众号发一篇“贴图（小绿书）”短内容，我会配 3～6 张实拍图/文字图。请帮我写一段配合图片的文案。
 
 【内容主题】：{{主题}}
 【图片内容说明】：{{细节}}
 
 【写作要求】：
-1. 字数控制在 **200～350 字**，短小精悍。
+1. 字数控制在 **200～350 字**，短小精悍，一眼能看完。
 2. 多用项目符号（如 ✅、❌ 或 1. 2. 3.）列出重点结论。
-3. 语气自然真实，结尾引导点赞收藏评论，并附 3 个精准话题标签。
+3. 语气像发朋友圈分享好东西一样自然真实，结尾引导大家点赞、收藏或评论提问，并附上 3 个精准话题标签。
 4. 第一行用 # 写出 1 个 18 字以内的短标题，关键重点用 **加粗** 突出。`,
 
-      polish: `这是我刚刚写好的公众号文章正文：
+      polish: `这是我刚刚写好/修改完的公众号文章正文：
 """
 {{正文}}
 """
 
 请帮我做两件事：
-1. 拟 **10 个不同的标题**（22字以内，实用+有好奇心），用 ## 一、10个爆款备选标题 开头，1-10 列出。
-2. 优化文章的**前两段（黄金开头）**，前 5 秒留住读者，用 ## 二、优化后的黄金前两段 开头。`,
+1. 结合公众号读者喜欢“实用、有好奇心、能解决具体痛点、带一点情绪共鸣”的特点，帮我拟 **10 个不同的标题**（控制在中文字数 22 字以内，不要做低俗标题党，要让读者一眼知道看这篇能得到什么好处）。输出格式用 ## 一、10个爆款备选标题 开头，并用 1. 2. 3. 序号列出。
+2. 帮我优化一下文章的**前两段（黄金开头）**，消除机器味和铺垫废话，让读者点进来后在前 5 秒就想继续往下读完。输出格式用 ## 二、优化后的黄金前两段 开头。`,
 
-      xhs_note: `请写一篇高赞高收藏的小红书爆款图文笔记。
+      xhs_note: `请扮演一位高网感的小红书真实博主，帮我写一篇高赞高收藏的爆款图文笔记。
+
 【笔记主题】：{{主题}}
 【实拍细节/个人感受】：{{细节}}
-要求：1. 第一行 # 18字以内吸睛标题（带1个Emoji）；2. 给出 ## 封面图大字建议；3. ## 笔记正文 300-500字，口语短句+Emoji分段+至少1个真实避坑；4. 结尾互动提问+5-7个#话题标签。`,
 
-      xhs_polish: `正文如下：
+【写作要求】：
+1. 第一行用 # 写出 1 个 **18字以内** 的吸睛小红书标题（带 1 个合适 Emoji，体现痛点/数字/反差）。
+2. 正文前给出 **## 封面图大字建议**（1 句 6-10 字的醒目主标题 + 1 句 10 字以内副标题，方便直接做首图卡片）。
+3. **## 笔记正文** 控制在 300～500 字：多用短句、空行和项目符号（💡、✅、⚠️），语气真诚像闺蜜/朋友种草或避坑，必须包含至少 1 个缺点或避坑提醒。
+4. 结尾留 1 个自然引导评论互动的问题，最后一行附上 **5～7 个精准搜索标签**（如 #居家好物 #省钱攻略）。`,
+
+      xhs_polish: `这是我写的笔记正文：
 """
 {{正文}}
 """
-请给出：1. ## 一、10个小红书高点击标题（18字内带Emoji）；2. ## 二、3组首图封面大字文案（主标题+副标题）。`,
 
-      video_script: `请写一份 35～50 秒（180-260字纯口播词）的抖音/视频号口播脚本。
-【主题】：{{主题}}
-【核心卖点/经验】：{{细节}}
-要求：第一行 # 发布标题；用 ## 拆成 0-3秒黄金钩子、4-18秒痛点对比、19-35秒实测干货、结尾引导四段，每段标明 [画面动作] 和 口播台词。`,
+请结合小红书搜索流量和首图点击规律帮我做两件事：
+1. 用 ## 一、10个小红书高点击标题 开头，用 1. 2. 3. 列出 10 个 18 字以内的标题（带 Emoji，涵盖痛点对比、低成本、避坑劝退等风格）。
+2. 用 ## 二、3组首图封面大字文案 开头，给出 3 组适合直接印在封面图上的大字标题组合（主标题+副标题），让人一眼滑不过去。`,
 
-      video_hooks: `围绕主题【{{主题}}】和卖点【{{细节}}】，写 10 句短视频前 3 秒黄金开头钩子（每句15-25字，含好奇/劝退/痛点/反差型），第一行 # 主题，用 ## 10个前3秒黄金完播开头 1-10 列出。`,
+      video_script: `请扮演一位懂完播率和转化的短视频编导，帮我写一份 **35～50 秒（约 180～260 字纯口播词）** 的抖音/视频号口播脚本。
 
-      xy_listing: `请写一份高搜索权重、高转化的闲鱼/拼多多商品文案。
-【商品】：{{主题}}
-【细节/价格/成色】：{{细节}}
-要求：第一行 # 30字内高搜索权重标题；正文分 ## 一、推荐/转让原因、## 二、核心细节与实拍说明（提前写明小瑕疵防扯皮）、## 三、发货与售后承诺，末尾附 5 个搜索热词。`,
+【视频主题】：{{主题}}
+【产品卖点/核心经验】：{{细节}}
 
-      xy_reply: `我在卖【{{主题}}】，补充：【{{细节}}】。请用 ## 分 3 段整理高情商回复话术：1. 买家砍价太狠怎么回绝；2. 已读不回怎么催单；3. 常见质量/运费防扯皮回复。`
+【输出格式要求】：
+1. 第一行用 # 写出发布时用的短视频标题（带互动悬念）。
+2. 用 ## 小标题按时间轴拆成 4 段，每段包含 **[画面/动作提示]** 和 **口播台词**（台词要极其口语化、断句短、好上口）：
+   - ## 一、0-3秒 黄金钩子（直接用反常识/痛点提问留住人）
+   - ## 二、4-18秒 痛点共鸣与对比
+   - ## 三、19-35秒 核心干货 / 实测效果展示（带 1 个真实注意点增强信任）
+   - ## 四、结尾 丝滑引导（引导点赞收藏、评论区互动或看左下角）`,
+
+      video_hooks: `请围绕主题【{{主题}}】和卖点【{{细节}}】，帮我写 **10 句短视频前 3 秒黄金开头钩子**。
+要求：
+1. 第一行用 # 写出主题概括。
+2. 用 ## 10个前3秒黄金完播开头 开头，用 1. 2. 3. 列出 10 句台词（每句控制在 15-25 个字，念出来只需 3 秒，包含好奇型、劝退型、痛点直击型、数字反差型）。`,
+
+      xy_listing: `请扮演一位非常懂平台搜索排名和买家心理的资深卖家，帮我写一篇高曝光、高转化的闲鱼/拼多多商品文案。
+
+【商品名称/品类】：{{主题}}
+【商品细节/价格/成色或卖点】：{{细节}}
+
+【写作要求】：
+1. 第一行用 # 写出一个 **30字以内的高搜索权重标题**（自然融入买家高频搜索关键词 + 核心属性词，不堆砌乱码）。
+2. 正文分成 3 个 ## 小标题：
+   - ## 一、为什么出/推荐理由（用真诚的个人口吻，打消买家疑虑）
+   - ## 二、商品核心细节与实拍说明（分点用 ✅ 列出尺寸/成色/适用人群，提前写清小瑕疵或注意事项反而成交更快）
+   - ## 三、发货与售后承诺（爽快、靠谱，引导直接拍或私信沟通，末尾附 5 个搜索热词）`,
+
+      xy_reply: `我在闲鱼/拼多多卖【{{主题}}】，补充情况：【{{细节}}】。
+请帮我整理一套高情商客服/沟通话术，用 ## 分成 3 部分：
+1. ## 一、买家砍价太狠怎么高情商回绝（既保住利润又不把人聊跑）
+2. ## 二、买家已读不回怎么催单（不招人烦的自然话术）
+3. ## 三、常见质量/运费疑问防扯皮回复`
     };
 
     function escapeHtml(str) {
@@ -912,7 +947,6 @@
       let y = pad + cPad;
       const contentW = innerW - cPad * 2;
 
-      // 顶部角标
       const tag = document.getElementById("cardTag").value.trim();
       if (tag) {
         ctx.font = "bold 24px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
@@ -925,7 +959,6 @@
         y += 74;
       }
 
-      // 主标题
       const title = document.getElementById("cardTitle").value.trim();
       const titleSize = cardRatio === "2.35:1" ? 46 : 52;
       ctx.font = `bold ${titleSize}px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif`;
@@ -936,14 +969,12 @@
         y += titleSize * 1.32;
       });
 
-      // 分割装饰线
       y += 14;
       ctx.fillStyle = skin.accent;
       drawRoundRect(ctx, x, y, 90, 7, 4);
       ctx.fill();
       y += 42;
 
-      // 正文要点（若2.35:1首图空间有限，自动控制行数）
       const body = document.getElementById("cardBody").value.trim();
       if (body) {
         const bodySize = cardRatio === "2.35:1" ? 26 : 32;
@@ -958,7 +989,6 @@
         }
       }
 
-      // 底部水印署名
       const footer = document.getElementById("cardFooter").value.trim();
       if (footer) {
         ctx.font = "22px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
@@ -1032,9 +1062,14 @@
     }
 
     function loadTurnstileWidget(siteKey) {
+      if (!siteKey) return;
       turnstileEnabled = true;
       const box = document.getElementById("turnstileBox");
       box.classList.remove("hidden");
+      if (document.getElementById("cf-turnstile-script")) {
+        if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+        return;
+      }
       window.onTurnstileLoad = () => {
         turnstileWidgetId = window.turnstile.render("#turnstileBox", {
           sitekey: siteKey,
@@ -1044,6 +1079,7 @@
         });
       };
       const script = document.createElement("script");
+      script.id = "cf-turnstile-script";
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
       script.async = true;
       document.head.appendChild(script);
@@ -1059,7 +1095,6 @@
         });
       });
 
-      // 子域名自动路由识别
       const host = window.location.hostname.toLowerCase();
       let initialPlatform = "wechat";
       if (host.startsWith("xhs.")) initialPlatform = "xhs";
@@ -1085,7 +1120,6 @@
         }
       });
 
-      // 卡片工坊监听
       document.querySelectorAll(".ratio-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           cardRatio = btn.dataset.ratio;
@@ -1118,11 +1152,9 @@
         link.click();
       });
 
-      // 一键把刚生成的文章标题和要点送入卡片工坊
       document.getElementById("toCardBtn").addEventListener("click", () => {
         if (isEditing) currentBody = document.getElementById("editBodyTextarea").value.trim();
         document.getElementById("cardTitle").value = currentTitle || document.getElementById("topic").value.trim() || "实用干货分享";
-        // 提取带项目符号或小标题的前 4 条干货作为卡片正文
         const keyLines = currentBody
           .split(/\r?\n/)
           .map((l) => l.trim().replace(/^[#*>\-\s]+/, "").replace(/\*\*/g, ""))
@@ -1132,7 +1164,6 @@
         switchPlatform("card");
       });
 
-      // 检测云端配置
       try {
         const res = await fetch("/api/generate");
         const ctype = res.headers.get("content-type") || "";
@@ -1145,7 +1176,14 @@
         const statusEl = document.getElementById("serverStatus");
 
         if (data.requirePassword) document.getElementById("passwordBox").classList.remove("hidden");
-        if (data.turnstileSiteKey) loadTurnstileWidget(data.turnstileSiteKey);
+
+        savedTurnstileSiteKey = data.turnstileSiteKey || "";
+        turnstileVerified = Boolean(data.turnstileVerified);
+        if (savedTurnstileSiteKey) {
+          turnstileEnabled = true;
+          if (!turnstileVerified) loadTurnstileWidget(savedTurnstileSiteKey);
+        }
+
         if (data.dailyLimit) {
           const q = document.getElementById("quotaHint");
           q.textContent = `公共免费额度：每人每日最多 ${data.dailyLimit} 次（填写自带 Key 不受限制）`;
@@ -1283,8 +1321,9 @@
       const byokModel = document.getElementById("byokModel").value.trim();
       const hasByok = Boolean(byokKey && byokUrl && byokModel);
 
-      if (!hasByok && turnstileEnabled && !turnstileToken) {
-        return alert("请先完成上方人机安全验证！");
+      if (!hasByok && turnstileEnabled && !turnstileVerified && !turnstileToken) {
+        loadTurnstileWidget(savedTurnstileSiteKey);
+        return alert("请先完成上方人机安全验证（2小时内只需验证一次）！");
       }
 
       if (isEditing) {
@@ -1332,6 +1371,11 @@
 
         const contentType = res.headers.get("content-type") || "";
         if (!contentType.includes("text/event-stream")) {
+          if (res.status === 403 && savedTurnstileSiteKey) {
+            turnstileVerified = false;
+            turnstileToken = "";
+            loadTurnstileWidget(savedTurnstileSiteKey);
+          }
           if (contentType.includes("application/json")) {
             const data = await res.json();
             preview.innerHTML = `<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-sm border border-rose-200">❌ 生成失败：${escapeHtml(data.error || "未知错误")}</div>`;
@@ -1363,6 +1407,8 @@
             try {
               const evt = JSON.parse(line.slice(5).trim());
               if (evt.type === "meta") {
+                turnstileVerified = true;
+                document.getElementById("turnstileBox").classList.add("hidden");
                 usedMeta = `${evt.provider} (${evt.model})`;
                 document.getElementById("metaBadge").textContent = `由 ${usedMeta} 生成`;
                 if (evt.remaining !== null && evt.remaining !== undefined) {
@@ -1406,7 +1452,7 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = `<span>✨ 一键执行当前指令</span>`;
-        if (turnstileEnabled && window.turnstile && turnstileWidgetId !== null) {
+        if (turnstileEnabled && !turnstileVerified && window.turnstile && turnstileWidgetId !== null) {
           turnstileToken = "";
           window.turnstile.reset(turnstileWidgetId);
         }
