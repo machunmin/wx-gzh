@@ -1,4 +1,4 @@
-// Cloudflare Workers (含 Static Assets) 入口文件
+// Cloudflare Workers (含 Static Assets) 完整入口文件: src/index.js
 
 const PROVIDERS = {
   deepseek: {
@@ -60,6 +60,7 @@ function buildPrompts({ track, mode, topic, experience, draft, customPrompt }) {
 
   const systemPrompt = `当前写作赛道定位：${trackDesc}。请严格遵循用户指令中的语气、字数、排版和去AI味约束进行创作。`;
 
+  // 如果用户在网页端勾选并微调了提示词，直接按微调后的模板替换占位符
   if (customPrompt && customPrompt.trim()) {
     const finalPrompt = customPrompt
       .replace(/\{\{主题\}\}/g, topic || "")
@@ -70,6 +71,7 @@ function buildPrompts({ track, mode, topic, experience, draft, customPrompt }) {
 
   let userPrompt = "";
 
+  // 【模板 1：写 800～1200 字长图文】
   if (mode === "article") {
     userPrompt = `请扮演一位有多年生活经验、说话真诚接地气的普通人，帮我写一篇微信公众号文章。
 
@@ -83,7 +85,9 @@ function buildPrompts({ track, mode, topic, experience, draft, customPrompt }) {
 4. **字数控制**：800～1000 字左右，干脆利落，不注水。
 5. **互动结尾**：结尾留一个能让读者在评论区留言的小问题（例如：“你家里也有类似鸡肋或好用的东西吗？评论区聊聊”）。
 6. **格式输出**：第一行用 # 写出暂定标题，正文分 3 个左右 ## 小标题，关键结论用 **加粗** 突出。`;
-  } else if (mode === "xiaolvshu") {
+  }
+  // 【模板 2：写“贴图 / 小绿书”短图文】
+  else if (mode === "xiaolvshu") {
     userPrompt = `我想在微信公众号发一篇“贴图（小绿书）”短内容，我会配 3～6 张实拍图/文字图。请帮我写一段配合图片的文案。
 
 【内容主题】：${topic}
@@ -93,8 +97,10 @@ function buildPrompts({ track, mode, topic, experience, draft, customPrompt }) {
 1. 字数控制在 **200～350 字**，短小精悍，一眼能看完。
 2. 多用项目符号（如 ✅、❌ 或 1. 2. 3.）列出重点结论。
 3. 语气像发朋友圈分享好东西一样自然真实，结尾引导大家点赞、收藏或评论提问，并附上 3 个精准话题标签。
-4. 第一行用 # 写出 1 个 18 字以内的短标题。`;
-  } else if (mode === "polish") {
+4. 第一行用 # 写出 1 个 18 字以内的短标题，关键重点用 **加粗** 突出。`;
+  }
+  // 【模板 3：爆款标题 & 黄金开头打磨神器】
+  else if (mode === "polish") {
     userPrompt = `这是我刚刚写好/修改完的公众号文章正文：
 """
 ${draft}
@@ -132,6 +138,7 @@ async function callOpenAICompatible({ endpoint, apiKey, model, systemPrompt, use
 
   const data = await response.json();
   let content = data?.choices?.[0]?.message?.content || "";
+  // 自动清理推理模型可能带出的 <think>...</think> 标签
   content = content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
   if (!content) throw new Error("模型返回内容为空");
   return content;
@@ -146,13 +153,13 @@ async function handlePost(request, env) {
       if (!draft || !draft.trim()) {
         return new Response(JSON.stringify({ ok: false, error: "请先粘贴要打磨的文章正文" }), {
           status: 400,
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json; charset=utf-8" },
         });
       }
     } else if (!topic || !topic.trim()) {
       return new Response(JSON.stringify({ ok: false, error: "请先填写主题" }), {
         status: 400,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json; charset=utf-8" },
       });
     }
 
@@ -165,6 +172,7 @@ async function handlePost(request, env) {
       customPrompt,
     });
 
+    // 自带 Key 模式（BYOK）
     if (byok && byok.apiKey && byok.baseUrl && byok.model) {
       const content = await callOpenAICompatible({
         endpoint: normalizeEndpoint(byok.baseUrl),
@@ -179,10 +187,11 @@ async function handlePost(request, env) {
       );
     }
 
+    // 环境变量访问密码校验
     if (env.ACCESS_PASSWORD && password !== env.ACCESS_PASSWORD) {
       return new Response(JSON.stringify({ ok: false, error: "访问密码错误或未填写" }), {
         status: 401,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json; charset=utf-8" },
       });
     }
 
@@ -193,10 +202,11 @@ async function handlePost(request, env) {
           ok: false,
           error: "后台尚未配置任何 API Key，请在 Cloudflare 变量中添加或使用下方“自带 Key”功能。",
         }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
+        { status: 500, headers: { "Content-Type": "application/json; charset=utf-8" } }
       );
     }
 
+    // 决定尝试顺序：指定引擎优先，其余自动兜底
     let queue = configured;
     if (provider !== "auto" && configured.includes(provider)) {
       queue = [provider, ...configured.filter((p) => p !== provider)];
@@ -230,12 +240,12 @@ async function handlePost(request, env) {
 
     return new Response(
       JSON.stringify({ ok: false, error: `所有已配置接口均调用失败：${errors.join(" | ")}` }),
-      { status: 502, headers: { "Content-Type": "application/json" } }
+      { status: 502, headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
   } catch (err) {
     return new Response(JSON.stringify({ ok: false, error: `请求异常: ${err.message}` }), {
       status: 500,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json; charset=utf-8" },
     });
   }
 }
@@ -244,7 +254,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // API 路由
+    // 后端 API 路由
     if (url.pathname === "/api/generate") {
       if (request.method === "GET") {
         return new Response(
@@ -261,7 +271,7 @@ export default {
       return new Response(null, { status: 405 });
     }
 
-    // 其他请求交给静态资源 (public/index.html)
+    // 静态页面路由（托管 public/index.html）
     return env.ASSETS.fetch(request);
   },
 };
