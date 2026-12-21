@@ -1,4 +1,4 @@
-// Cloudflare Workers v3.1: 全平台自媒体矩阵 + SSE流式 + 2小时免重复Turnstile通行证 + KV限流
+// Cloudflare Workers v3.2: 全平台矩阵 + SSE流式 + 公平KV限流 + 抗双栈2小时通行证
 
 const PROVIDERS = {
   deepseek: {
@@ -201,9 +201,20 @@ async function verifyTurnstile(token, ip, secretKey) {
   }
 }
 
-async function signPassToken(secret, ip, ttlSeconds = 7200) {
+// 用设备 User-Agent + 国家码生成轻量指纹，避免手机切换 4G/WiFi 或双栈 IP 跳变导致误杀 403
+async function getClientFingerprint(request) {
+  const ua = (request.headers.get("User-Agent") || "unknown").slice(0, 120);
+  const country = request.headers.get("CF-IPCountry") || "XX";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ua}|${country}`));
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function signPassToken(secret, fp, ttlSeconds = 7200) {
   const exp = Date.now() + ttlSeconds * 1000;
-  const payload = `${exp}.${ip}`;
+  const payload = `${exp}.${fp}`;
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret.trim()),
@@ -218,15 +229,15 @@ async function signPassToken(secret, ip, ttlSeconds = 7200) {
   return `${payload}.${sigHex}`;
 }
 
-async function verifyPassToken(cookieHeader, secret, ip) {
+async function verifyPassToken(cookieHeader, secret, fp) {
   if (!cookieHeader || !secret) return false;
   const match = cookieHeader.match(/(?:^|;\s*)wx_human=([^;]+)/);
   if (!match) return false;
   const parts = decodeURIComponent(match[1]).split(".");
   if (parts.length !== 3) return false;
-  const [expStr, cookieIp, sigHex] = parts;
+  const [expStr, cookieFp, sigHex] = parts;
   const exp = parseInt(expStr, 10);
-  if (!exp || Date.now() > exp || cookieIp !== ip) return false;
+  if (!exp || Date.now() > exp || cookieFp !== fp) return false;
 
   const key = await crypto.subtle.importKey(
     "raw",
@@ -238,7 +249,7 @@ async function verifyPassToken(cookieHeader, secret, ip) {
   const expectedBuf = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(`${expStr}.${cookieIp}`)
+    new TextEncoder().encode(`${expStr}.${cookieFp}`)
   );
   const expectedHex = Array.from(new Uint8Array(expectedBuf))
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -246,15 +257,26 @@ async function verifyPassToken(cookieHeader, secret, ip) {
   return sigHex === expectedHex;
 }
 
-async function checkAndConsumeRateLimit(env, ip) {
-  if (!env.RATE_LIMIT_KV) return { allowed: true, remaining: null };
+// 1. 只读检查额度（不消耗 KV 写入额度）
+async function peekRateLimit(env, ip) {
+  if (!env.RATE_LIMIT_KV) return { allowed: true, key: null, current: 0, limit: null };
   const limit = Math.max(1, parseInt(env.DAILY_LIMIT || "15", 10));
   const nowUtc8 = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
   const key = `rl:${ip || "unknown"}:${nowUtc8}`;
   const current = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
-  if (current >= limit) return { allowed: false, limit, remaining: 0 };
-  await env.RATE_LIMIT_KV.put(key, String(current + 1), { expirationTtl: 86400 });
-  return { allowed: true, limit, remaining: Math.max(0, limit - current - 1) };
+  return { allowed: current < limit, key, current, limit };
+}
+
+// 2. 只有当 AI 接口成功连接并出流后才真正扣减 1 次
+async function consumeRateLimit(env, rateState) {
+  if (!env.RATE_LIMIT_KV || !rateState?.key) return null;
+  const nextCount = rateState.current + 1;
+  try {
+    await env.RATE_LIMIT_KV.put(rateState.key, String(nextCount), { expirationTtl: 86400 });
+  } catch {
+    // 即使 KV 写入偶发波动也不中断已成功建立的 AI 输出流
+  }
+  return Math.max(0, rateState.limit - nextCount);
 }
 
 async function openStreamWithFirstChunk({ endpoint, apiKey, model, providerName, systemPrompt, userPrompt }) {
@@ -317,6 +339,8 @@ function createNormalizedSseResponse({ reader, firstValue, providerName, model, 
       sendEvent({ type: "meta", provider: providerName, model, remaining });
 
       let buffer = "";
+      let emittedContentChars = 0;
+
       const processRawChunk = (bytes, isFinal = false) => {
         buffer += decoder.decode(bytes, { stream: !isFinal });
         const lines = buffer.split(/\r?\n/);
@@ -329,13 +353,21 @@ function createNormalizedSseResponse({ reader, firstValue, providerName, model, 
           if (payload === "[DONE]") continue;
           try {
             const json = JSON.parse(payload);
+            if (json?.error?.message) {
+              throw new Error(json.error.message);
+            }
             const delta = json?.choices?.[0]?.delta;
             const fullMsg = json?.choices?.[0]?.message;
             if (delta?.reasoning_content && !delta?.content) sendEvent({ type: "thinking" });
             const text = delta?.content || fullMsg?.content || "";
-            if (text) sendEvent({ type: "chunk", text });
-          } catch {
-            // 忽略分片残余
+            if (text) {
+              emittedContentChars += text.length;
+              sendEvent({ type: "chunk", text });
+            }
+          } catch (err) {
+            if (err && err.message && !err.message.includes("JSON")) {
+              throw err;
+            }
           }
         }
       };
@@ -350,9 +382,16 @@ function createNormalizedSseResponse({ reader, firstValue, providerName, model, 
           }
           processRawChunk(value, false);
         }
-        sendEvent({ type: "done" });
+        if (emittedContentChars === 0) {
+          sendEvent({
+            type: "error",
+            error: "模型未返回有效正文（可能触发了上游内容限制或临时波动），请微调主题词或切换引擎重试。",
+          });
+        } else {
+          sendEvent({ type: "done" });
+        }
       } catch (err) {
-        sendEvent({ type: "error", error: `输出中断: ${err.message}` });
+        sendEvent({ type: "error", error: `输出异常: ${err.message}` });
       } finally {
         controller.close();
       }
@@ -429,18 +468,19 @@ async function handlePost(request, env) {
       return jsonError("访问密码错误或未填写", 401);
     }
 
-    // 3. Turnstile 验证（已持有 2 小时有效通行证 Cookie 则免重复验证）
+    // 3. Turnstile 验证（支持抗双栈 2 小时通行证 Cookie）
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
+    const fp = await getClientFingerprint(request);
     const siteKey = (env.TURNSTILE_SITE_KEY || "").trim();
     const secretKey = (env.TURNSTILE_SECRET_KEY || "").trim();
     let newPassCookie = "";
 
     if (siteKey && secretKey) {
-      const hasPass = await verifyPassToken(request.headers.get("Cookie"), secretKey, clientIp);
+      const hasPass = await verifyPassToken(request.headers.get("Cookie"), secretKey, fp);
       if (!hasPass) {
         const valid = await verifyTurnstile(turnstileToken, clientIp, secretKey);
         if (!valid) return jsonError("人机安全验证未通过或已过期，请完成下方验证后重试", 403);
-        const signed = await signPassToken(secretKey, clientIp, 7200);
+        const signed = await signPassToken(secretKey, fp, 7200);
         newPassCookie = `wx_human=${encodeURIComponent(signed)}; Max-Age=7200; Path=/; HttpOnly; Secure; SameSite=Lax`;
       }
     }
@@ -451,11 +491,11 @@ async function handlePost(request, env) {
       return jsonError("后台尚未配置免费 API Key，请在“自带 Key”中填入你的 Key 使用。", 500);
     }
 
-    // 5. KV 单 IP 每日限流
-    const rateInfo = await checkAndConsumeRateLimit(env, clientIp);
-    if (!rateInfo.allowed) {
+    // 5. 只读检查 KV 每日限流（成功连上 AI 后才扣减）
+    const rateState = await peekRateLimit(env, clientIp);
+    if (!rateState.allowed) {
       return jsonError(
-        `今日免费公共额度已用完（每人每日限 ${rateInfo.limit} 次）。你可以在左下角“自带 Key”填入自己的免费 API 继续无限使用！`,
+        `今日免费公共额度已用完（每人每日限 ${rateState.limit} 次）。你可以在左下角“自带 Key”填入自己的免费 API 继续无限使用！`,
         429
       );
     }
@@ -483,9 +523,10 @@ async function handlePost(request, env) {
           systemPrompt,
           userPrompt,
         });
+        const remaining = await consumeRateLimit(env, rateState);
         return createNormalizedSseResponse({
           ...opened,
-          remaining: rateInfo.remaining,
+          remaining,
           setCookieHeader: newPassCookie,
         });
       } catch (err) {
@@ -493,7 +534,7 @@ async function handlePost(request, env) {
       }
     }
 
-    return jsonError(`当前免费引擎暂时不可用：${errors.join("；")}`, 502);
+    return jsonError(`当前免费引擎暂时不可用（未扣减您的次数）：${errors.join("；")}`, 502);
   } catch (err) {
     return jsonError(`请求异常: ${err.message}`, 500);
   }
@@ -504,12 +545,12 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/generate") {
       if (request.method === "GET") {
-        const clientIp = request.headers.get("CF-Connecting-IP") || "";
+        const fp = await getClientFingerprint(request);
         const siteKey = (env.TURNSTILE_SITE_KEY || "").trim();
         const secretKey = (env.TURNSTILE_SECRET_KEY || "").trim();
         const turnstileVerified =
           siteKey && secretKey
-            ? await verifyPassToken(request.headers.get("Cookie"), secretKey, clientIp)
+            ? await verifyPassToken(request.headers.get("Cookie"), secretKey, fp)
             : true;
 
         return new Response(
